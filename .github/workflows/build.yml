@@ -96,8 +96,14 @@ jobs:
           npx cap sync android && node ../scripts/android-csp.cjs
           cd android && chmod +x gradlew
           if [ -n "${NURIM_KEYSTORE:-}" ]; then
-            ./gradlew --no-daemon assembleRelease 2>&1 | tee gradle.log || true
-            [ -f app/build/outputs/apk/release/app-release.apk ] || { grep -A6 "What went wrong" gradle.log | head -8 | tr '\n' ' ' | sed 's/^/::error title=Android release build::/'; echo; exit 1; }
+            # Maven repositories sometimes refuse GitHub's runners for a while ("Could not resolve"): wait and try again, twice.
+            for attempt in 1 2 3; do
+              ./gradlew --no-daemon assembleRelease 2>&1 | tee gradle.log || true
+              [ -f app/build/outputs/apk/release/app-release.apk ] && break
+              grep -q "Could not resolve" gradle.log && [ "$attempt" -lt 3 ] || break
+              echo "::warning title=Android release build::dependencies could not be downloaded (attempt $attempt); retrying in $((attempt * 60)) s"; sleep $((attempt * 60))
+            done
+            [ -f app/build/outputs/apk/release/app-release.apk ] || { { grep -A6 "What went wrong" gradle.log | head -8; grep -m2 -iE "status code|timed out|connection (reset|refused)" gradle.log; } | tr '\n' ' ' | sed 's/^/::error title=Android release build::/'; echo; exit 1; }
             cp app/build/outputs/apk/release/app-release.apk ../../NurimAI-Android.apk
           else
             echo "::warning title=Android signing::ANDROID_KEYSTORE secret is not set: built a debug APK for testing (it will not update an earlier install)."
