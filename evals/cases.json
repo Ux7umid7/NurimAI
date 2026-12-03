@@ -148,7 +148,7 @@
       "area": "til",
       "question": "What is photosynthesis? Please answer briefly",
       "all": [
-        "\b(plants?|oxygen|sunlight|light)\b"
+        "\\b(plants?|oxygen|sunlight|light)\\b"
       ],
       "none": [
         "o['‘]simlik",
