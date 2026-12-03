@@ -1,5 +1,6 @@
 const {test,expect,_electron:electron}=require('@playwright/test');const path=require('node:path');const fs=require('node:fs');const os=require('node:os');
 // Ota-ona nazorati: a parent's PIN locks Settings, API keys and the AI's folders; the main process refuses changes while locked.
+test.setTimeout(60000); // it starts the app twice (about 8 s alone; a busy computer needs more)
 async function launch(profile){const app=await electron.launch({args:[path.resolve(__dirname,'../..'),'--qa'],env:{...process.env,NURIMAI_QA_PROFILE:profile},timeout:30000});await expect.poll(()=>app.windows().some(w=>w.url().endsWith('/index.html')),{timeout:20000}).toBeTruthy();const page=app.windows().find(w=>w.url().endsWith('/index.html'));await page.locator('#question').waitFor();return {app,page};}
 test('a parent PIN locks Settings after a restart; a wrong PIN is refused, the right one opens them, and the lock holds in the main process',async()=>{
  const profile=fs.mkdtempSync(path.join(os.tmpdir(),'nurim-ui-'));

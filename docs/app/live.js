@@ -18,6 +18,7 @@ const OUT_RATE = 24000;
 const POSES = { idle: 'wave', connecting: 'think', listening: 'wave', speaking: 'talk', error: 'sad' };
 const STATUS = { idle: 'Tugmani bosing va gapiring — NurimAI ovozda javob beradi.', connecting: 'Ulanmoqda…', listening: 'Tinglayapman — gapiring 🙂', speaking: 'Gapiryapti… Gapini bo‘lsangiz, to‘xtab tinglaydi.' };
 let call = null;
+const MUTED = 'Mikrofon o‘chiq — NurimAI sizni eshitmaydi.';
 
 if (TELEGRAM) { // the official script: ready/expand and the "open in browser" link
   const script = document.createElement('script'); script.src = 'https://telegram.org/js/telegram-web-app.js';
@@ -27,7 +28,8 @@ if (TELEGRAM) { // the official script: ready/expand and the "open in browser" l
 if (TELEGRAM || params.get('from') === 'desktop') $('back').hidden = true;
 
 function setState(state, text) {
-  $('live').dataset.state = state; $('status').textContent = text || STATUS[state] || '';
+  // Muted, the call goes back to listening when NurimAI stops talking: the status keeps saying the microphone is off.
+  $('live').dataset.state = state; $('status').textContent = text || (state === 'listening' && call?.muted ? MUTED : STATUS[state]) || '';
   $('nur').src = NurimCharacter.src(POSES[state] || 'hero'); // tanlangan qahramon (lib/character.js); rasmi yo'q holatda asosiy rasmi
   const active = ['connecting', 'listening', 'speaking'].includes(state);
   $('talk').textContent = active ? 'Tugatish' : 'Boshlash'; $('mute').hidden = !active || state === 'connecting'; $('clock').hidden = !active;
@@ -156,7 +158,7 @@ function demo() {
 }
 
 $('talk').onclick = () => { if (call) end('Suhbat tugadi. Yana gaplashish uchun «Boshlash»ni bosing.'); else start(); };
-$('mute').onclick = () => { if (!call) return; call.muted = !call.muted; $('mute').setAttribute('aria-pressed', String(call.muted)); $('mute').textContent = call.muted ? 'Ovoz o‘chiq' : 'Mikrofon'; if (call.ready || QA) $('status').textContent = call.muted ? 'Mikrofon o‘chiq — NurimAI sizni eshitmaydi.' : STATUS[$('live').dataset.state] || ''; };
+$('mute').onclick = () => { if (!call) return; call.muted = !call.muted; $('mute').setAttribute('aria-pressed', String(call.muted)); $('mute').textContent = call.muted ? 'Ovoz o‘chiq' : 'Mikrofon'; if (call.ready || QA) $('status').textContent = call.muted ? MUTED : STATUS[$('live').dataset.state] || ''; };
 // Telegram's own view may not let the page use the microphone; the same page opens in the phone's browser instead.
 $('browser').onclick = () => { const url = location.href.split('#')[0]; try { Telegram.WebApp.openLink(url); } catch { location.href = url; } };
 addEventListener('pagehide', stop);

@@ -254,3 +254,6 @@ button.primary,.today-grid button,.gen-form button,.runner .row button,.deck-lis
 .job-offer textarea{width:100%;margin-top:9px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--sunken);color:var(--ink);font:inherit;font-size:13.5px}.job-offer button{margin-top:6px}
 .jobs-note{font-size:11.5px;color:var(--faint);margin:14px 0 6px;line-height:1.5}
 #update-sheet h3{margin:6px 0 4px;font-size:18px}.update-go{display:block;text-align:center;margin:12px 0 8px;padding:14px;border-radius:999px;background:linear-gradient(135deg,var(--gold-hi),var(--gold));color:var(--on-gold);font-weight:800;text-decoration:none}
+
+/* Hero picker on a narrow phone: the label above, the two heroes side by side in equal columns. */
+@media (max-width:440px){.char-row{flex-direction:column;align-items:stretch}.chars{display:grid;grid-template-columns:1fr 1fr}.char{padding-right:10px}}

@@ -203,7 +203,7 @@ $('settings').onclick=async()=>{
   function check(id,text,checked){const label=document.createElement('label');label.className='check';const input=document.createElement('input');input.type='checkbox';input.id=id;input.checked=checked;label.append(input,document.createTextNode(text));section.append(label);}
   if(FREE_TIER.includes(provider))check(`free-${provider}`,'Hisobim Free tarifda',s.free[provider]);check(`clear-${provider}`,'Saqlangan kalitni o‘chirish',false);$('providers').append(section);
  }
- $('route-status').textContent=state.routes.map(r=>`${r.provider}: ${r.status}${r.retrySeconds?' · '+r.retrySeconds+' soniya':''}`).join('\n')+(state.trace?`\n\nOxirgi javob qanday tayyorlandi:\n${state.trace}`:'');renderParent();$('settings-dialog').showModal();
+ $('route-status').textContent=state.routes.map(r=>`${r.provider}: ${r.status}${r.retrySeconds?' · '+r.retrySeconds+' soniya':''}`).join('\n')+(state.trace?`\n\nOxirgi javob qanday tayyorlandi:\n${state.trace}`:'');renderParent();$('settings-dialog').showModal();document.querySelector('#settings-dialog .settings-scroll').scrollTop=0; // always from the top
 };
 // Ota-ona nazorati (src/parent-lock.cjs checks it in the main process): locked Settings keep only the look (theme, hero),
 // memory and closing usable; the right PIN opens them for ten minutes.
@@ -222,7 +222,9 @@ async function parentDo(action){$('settings-error').textContent='';try{state.par
 $('parent-action').onclick=()=>{const p=state.parent||{};parentDo(()=>p.enabled&&!p.open?window.nurim.parentUnlock($('parent-pin').value):window.nurim.parentSet($('parent-pin').value,$('parent-pin2').value));};
 $('parent-pin').onkeydown=$('parent-pin2').onkeydown=event=>{if(event.key==='Enter'){event.preventDefault();$('parent-action').click();}}; // Enter sets or opens, never submits all Settings
 $('parent-lock').onclick=()=>parentDo(()=>window.nurim.parentLock());$('parent-remove').onclick=()=>parentDo(()=>window.nurim.parentRemove());
-$('close-settings').onclick=()=>$('settings-dialog').close();$('quit').onclick=()=>window.nurim.quit();
+$('close-settings').onclick=()=>$('settings-dialog').close();
+// A click on the dimmed area around Settings closes them too (the form fills the dialog, so only the backdrop hits it).
+$('settings-dialog').addEventListener('click',event=>{if(event.target===$('settings-dialog'))$('settings-dialog').close();});$('quit').onclick=()=>window.nurim.quit();
 $('settings-form').onsubmit=async event=>{event.preventDefault();const keys={},clear={},free={};for(const p of KEYED){keys[p]=$(`key-${p}`).value;clear[p]=$(`clear-${p}`).checked;if(FREE_TIER.includes(p))free[p]=$(`free-${p}`).checked;}
  try{const saved=await call(window.nurim.saveSettings({keys,clear,free,topmost:$('topmost').checked,saveHistory:$('save-history').checked,autoSpeak:$('auto-speak').checked,autoUpdate:$('auto-update').checked,usePersonalKeys:$('personal').checked,autoFallback:$('fallback').checked,remember:$('remember').checked}));state.settings=saved;for(const p of Object.keys(keys))$(`key-${p}`).value='';$('settings-dialog').close();setBusy(false);notice('Sozlamalar saqlandi.');renderSide();}catch(error){$('settings-error').textContent=error.message;}
 };

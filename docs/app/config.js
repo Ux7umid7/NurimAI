@@ -1,8 +1,10 @@
 // Telefon ilovasi sozlamalari. Server manzili sir emas (desktop ilova ichida ham bor); himoya - serverdagi limitlar va ruxsat etilgan manbalar.
 window.NURIM_CONFIG = Object.freeze({
   gateway: 'https://nurimai-api.ux7umidjon7.workers.dev',
-  version: '0.9.0',
+  version: '0.9.1',
   whatsNew: [
+    '🧸 Qahramon tanlash hamma ekranda to‘g‘ri ko‘rinadi: tor oynada Pufak va Nur yonma-yon turadi.',
+    '🎙 Jonli suhbatda mikrofon o‘chirilganda «Mikrofon o‘chiq» yozuvi endi o‘z-o‘zidan yo‘qolib qolmaydi.',
     '💼 Ish topish: yaqin atrofdagi sayti yoki Telegram’i yo‘q joylarni (sartaroshxona, do‘kon, kafe…) kuniga bir necha marta ko‘rsataman — ularga sayt yoki bot taklif qilib, buyurtma topasiz. Har joyda xarita, tekshirish va AI yozgan taklif matni; ikonka ustida qizil son — yangilari. Yuqoridagi 💼 tugmasidan yoqing; 📍 Joylashuvim bilan.',
     '✨ Aniq va londa javoblar: birinchi gapda to‘g‘ridan-to‘g‘ri javob, ortiqcha so‘zlarsiz, tiniq o‘zbek tilida.',
     '🔄 Yangi versiya chiqsa, ilova ochilganda darhol aytadi — bitta tugma bilan yangilaysiz.',

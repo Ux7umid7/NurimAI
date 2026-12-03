@@ -244,3 +244,9 @@ pre{white-space:pre-wrap;font:11px/1.6 inherit;color:var(--muted)}
 .job-meta{font-size:12.5px;color:var(--muted);margin:5px 0 8px;line-height:1.5}.job-actions{display:flex;flex-wrap:wrap;gap:6px}.job-actions button{font-size:12px;padding:5px 10px}
 .job-offer textarea{width:100%;margin-top:8px;padding:9px 11px;border:1px solid var(--line);border-radius:10px;background:var(--sunken);color:var(--ink);font:inherit;font-size:13px;resize:vertical}.job-offer button{margin-top:6px;font-size:12px}
 .jobs-note{font-size:11px;color:var(--faint);margin-top:12px;line-height:1.5}
+
+/* Hero picker on a narrow window: the label above, the two heroes side by side in equal columns. */
+@media (max-width:560px){.char-row{flex-direction:column;align-items:stretch}.chars{display:grid;grid-template-columns:1fr 1fr}.char{padding-right:10px}}
+/* The window has no frame: its title bar and sidebar are drag areas for Windows. A dialog drawn over them must not be one, or
+   a real mouse click there (on ✕, say) moves the window instead of pressing the button. */
+dialog,dialog *{-webkit-app-region:no-drag}
