@@ -86,15 +86,17 @@
 <dialog id="jobs-dialog"><div class="jobs-box"><div class="dialog-title"><div><h2>Ish topish</h2><small id="jobs-sub"></small></div><button type="button" id="close-jobs" aria-label="Yopish"><svg><use href="#i-close"/></svg></button></div>
 <div class="jobs-scroll">
 <details id="jobs-setup" class="card jobs-setup"><summary>⚙️ Sozlash</summary>
-<p class="muted">Yaqin atrofingizdagi sayti ham, Telegram’i ham yo‘q joylarni (sartaroshxona, do‘kon, kafe…) kuniga bir necha marta ekran chetida ko‘rsataman. Ularga sayt yoki bot taklif qilib, buyurtma topasiz.</p>
+<p class="muted">Sayti ham, Telegram’i ham yo‘q joylarni (sartaroshxona, do‘kon, kafe…) kuniga bir necha marta ekran chetida ko‘rsataman. Ularga sayt yoki bot taklif qilib, buyurtma topasiz.</p>
 <label class="check"><input type="checkbox" id="jobs-on"> Ish imkoniyatlarini ko‘rsatish</label>
-<label class="field">Manzil<input id="jobs-address" maxlength="200" placeholder="Toshkent, Chilonzor 9-kvartal yoki xarita havolasi" autocomplete="off"></label>
-<div class="jobs-row"><label class="field">Radius<select id="jobs-radius"></select></label><label class="field">Kuniga<select id="jobs-perday"></select></label></div>
+<div class="field">Qayerdan qidiray?<div id="jobs-scope" class="jobs-scope" role="radiogroup" aria-label="Qayerdan qidiray"></div></div>
+<div id="jobs-near"><label class="field">Manzil<input id="jobs-address" maxlength="200" placeholder="Toshkent, Chilonzor 9-kvartal yoki xarita havolasi" autocomplete="off"></label><button type="button" id="jobs-here" class="jobs-here">📍 Joylashuvimni aniqlash</button></div>
+<p id="jobs-far" class="muted jobs-far"></p>
+<div class="jobs-row"><label class="field" id="jobs-radius-field">Radius<select id="jobs-radius"></select></label><label class="field">Kuniga<select id="jobs-perday"></select></label></div>
 <div id="jobs-cats" class="jobs-cats"></div>
 <div class="jobs-row"><button type="button" id="jobs-save" class="primary">Saqlash</button><button type="button" id="jobs-now">Hozir bitta ko‘rsat</button></div>
 <p id="jobs-error" class="jobs-error" role="alert"></p>
 </details>
-<ul id="jobs-list" class="jobs-list"></ul><p id="jobs-empty" class="muted">Hali joy yo‘q. Manzilni kiriting va «Hozir bitta ko‘rsat»ni bosing.</p>
+<ul id="jobs-list" class="jobs-list"></ul><p id="jobs-empty" class="muted">Hali joy yo‘q. Qayerdan qidirishni tanlang va «Hozir bitta ko‘rsat»ni bosing.</p>
 <p class="jobs-note">Joylar: © OpenStreetMap hissadorlari. Xaritada sayt ko‘rinmasa ham, u bo‘lishi mumkin — «Tekshirish» bilan qarang.</p>
 </div></div></dialog>
 <dialog id="history-dialog"><div class="history-box"><div class="dialog-title"><div><h2>Suhbatlar tarixi</h2><small id="history-count"></small></div><button type="button" id="close-history" aria-label="Yopish"><svg><use href="#i-close"/></svg></button></div><div class="history-search"><input id="history-search" type="search" maxlength="100" placeholder="Suhbatlardan qidirish…" aria-label="Suhbatlardan qidirish" autocomplete="off"></div><ul id="history-list" class="history-list"></ul><p id="history-empty" class="history-empty" hidden></p><div class="dialog-footer"><button type="button" id="history-clear">Hammasini o‘chirish</button><small id="history-note"></small></div></div></dialog>

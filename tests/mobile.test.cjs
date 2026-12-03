@@ -15,6 +15,6 @@ test('desktop, web app, Android project and service worker agree on the version'
 test('the web app keeps a strict CSP and only talks to the NurimAI server, Google Gemini (own key), OpenStreetMap (Ish topish) and its own site (updates)',()=>{
  const html=text(path.join(app,'index.html'));const csp=/Content-Security-Policy" content="([^"]+)"/.exec(html)[1];
  assert.match(csp,/script-src 'self';/);assert.doesNotMatch(csp,/unsafe-inline|unsafe-eval/);
- const gateway=/gateway: '([^']+)'/.exec(text(path.join(app,'config.js')))[1];assert.match(csp,new RegExp(`connect-src 'self' ${gateway.replace(/[.]/g,'\.')} https://generativelanguage\\.googleapis\\.com https://overpass-api\\.de https://nominatim\\.openstreetmap\\.org https://ux7umid7\\.github\\.io;`));
+ const gateway=/gateway: '([^']+)'/.exec(text(path.join(app,'config.js')))[1];assert.match(csp,new RegExp(`connect-src 'self' ${gateway.replace(/[.]/g,'\.')} https://generativelanguage\\.googleapis\\.com https://maps\\.mail\\.ru https://overpass-api\\.de https://overpass\\.private\\.coffee https://nominatim\\.openstreetmap\\.org https://ux7umid7\\.github\\.io;`));
  assert.equal((html.match(/<script /g)||[]).length,(html.match(/<script src=/g)||[]).length); // no inline scripts
 });

@@ -1,13 +1,18 @@
-NurimAI 0.9.1
+NurimAI 0.9.2
 
 Yuklab olish va o‘rnatish ko‘rsatmasi: https://ux7umid7.github.io/NurimAI/
+
+- 💼 «Ish topish» tuzatildi: xarita serverlari band bo‘lsa ham joylar endi topiladi — NurimAI bir nechta serverni navbat bilan so‘raydi (oldin «Kuting…» tugamay, 0 ta joy chiqardi).
+- 🏙 Joylashuv shart emas: «Butun O‘zbekiston» (har safar boshqa shahar yoki tuman) yoki «Butun dunyo»dan qidiring. Chet el uchun taklif matnini AI o‘sha shahar tilida yozadi.
+- 📍 Kompyuterda ham «Joylashuvimni aniqlash»: avval ruxsat so‘raydi, keyin joylashuvingizni o‘zi topadi.
+- 🔔 «Ish imkoniyatlarini ko‘rsatish» yoqilganda birinchi taklif darhol chiqadi, keyingilari kun davomida turli vaqtda keladi.
+- 🖼 Vazifalar panelida Electron belgisi o‘rniga NurimAI logosi turadi.
+
+0.9.1 va undan oldingi yangiliklar:
 
 - 🛠 Tuzatildi: Sozlamalar va boshqa oynalardagi ✕ tugmasi endi istalgan joyidan bosilganda ishlaydi (oldin faqat pastki chetidan bosilardi). Sozlamalar tashqarisiga bosish yoki Esc ham yopadi.
 - 🧸 Qahramon tanlash hamma ekranda to‘g‘ri ko‘rinadi: tor oynada Pufak va Nur yonma-yon turadi.
 - 🎙 Jonli suhbatda mikrofon o‘chirilganda «Mikrofon o‘chiq» yozuvi endi o‘z-o‘zidan yo‘qolib qolmaydi.
-
-0.9.0 va undan oldingi yangiliklar:
-
 - 💼 Ish topish: yaqin atrofdagi sayti yoki Telegram’i yo‘q joylarni (sartaroshxona, do‘kon, kafe…) kuniga bir necha marta ko‘rsataman — ularga sayt yoki bot taklif qilib, buyurtma topasiz. Har joyda xarita, tekshirish va AI yozgan taklif matni; ikonka ustida qizil son — yangilari. 💼 tugmasidan yoqing.
 - 🔁 «Bog‘landim» deb belgilangan joy bo‘yicha 3 kundan keyin eslataman — natijani so‘rayman.
 - ✨ Aniq va londa javoblar: birinchi gapda to‘g‘ridan-to‘g‘ri javob, ortiqcha so‘zlarsiz, tiniq o‘zbek tilida.

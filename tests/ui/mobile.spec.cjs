@@ -138,6 +138,8 @@ test('phone app: an answer is rated once with 👍 or 👎',async()=>{
 });
 test('phone app: Ish topish finds a nearby place without a website, counts it in the red badge and writes an offer',async()=>{
  await page.locator('#jobs-top').click();await expect(page.locator('#jobs-page')).toBeVisible();await expect(page.locator('#jobs-setup')).toHaveAttribute('open','');
+ await expect(page.locator('#jobs-scope input:checked')).toHaveValue('uz');await expect(page.locator('#jobs-near')).toBeHidden(); // no location needed by default
+ await page.locator('#jobs-scope input[value=near]').check();await expect(page.locator('#jobs-near')).toBeVisible();
  await page.locator('#jobs-address').fill('Toshkent, Chilonzor');await page.locator('#jobs-on').check();await page.locator('#jobs-now').click();
  await expect(page.locator('.job-card')).toHaveCount(1);await expect(page.locator('.job-card').first()).toContainText(/Sinov (sartaroshxonasi|kafe)/);await expect(page.locator('#jobs-sub')).toContainText('2 ta joy');
  await page.locator('.job-card').first().getByRole('button',{name:/Taklif matni/}).click();await expect(page.locator('.job-card textarea')).toHaveValue(/sinov taklifi/);
@@ -146,5 +148,9 @@ test('phone app: Ish topish finds a nearby place without a website, counts it in
  await page.evaluate(()=>{const s=window.NurimJobsApp.state();s.planned[0].at=Date.now()-1000;});await page.locator('#jobs-page .page-head .icon-btn').click();
  await page.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));await expect(page.locator('#jobs-badge')).toHaveText('1'); // a tip that came while away
  await page.locator('#jobs-top').click();await expect(page.locator('.job-card')).toHaveCount(2);await expect(page.locator('#jobs-badge')).toBeHidden();
+ // Butun O‘zbekiston: a place in a city, named instead of a distance.
+ await page.locator('#jobs-scope input[value=uz]').check();await expect(page.locator('#jobs-far')).toContainText('Samarqand');await page.locator('#jobs-now').click();
+ await expect(page.locator('.job-card')).toHaveCount(3);await expect(page.locator('#jobs-sub')).toContainText('Butun O‘zbekiston · hozir:');await expect(page.locator('.job-card').first().locator('.job-meta')).not.toContainText('narida');
+ await page.screenshot({path:'test-results/mobile-jobs-uz.png'});
  await page.locator('#jobs-page .page-head .icon-btn').click();
 });

@@ -7,7 +7,12 @@ const {Chats} = require('./chats.cjs');const {grabSelection} = require('./select
 const Docs = require('./shared/office-write.js'); // referats (.docx) and presentations (.pptx) made from the AI's plan
 const {Memory} = require('./memory-store.cjs');let memory; // what the user told about themself, kept for later questions
 const qa = process.argv.includes('--qa');const root = path.join(__dirname,'..');
-app.setName('NurimAI');app.setAppUserModelId('com.nurimai.desktop');
+app.setName('NurimAI');
+// Windows groups taskbar buttons (and finds their icon) by this id. A copy run from source (UI tests, development) is electron.exe
+// with Electron's atom: with the same id it once left a Start-menu shortcut that gave the installed app the atom too.
+const APP_ID=app.isPackaged?'com.nurimai.desktop':'com.nurimai.desktop.dev';app.setAppUserModelId(APP_ID);
+// The installed app's own icon on its taskbar buttons, whatever other shortcut shares its id.
+const taskbarIcon=window=>{if(process.platform==='win32'&&app.isPackaged)window.setAppDetails({appId:APP_ID,appIconPath:process.execPath,appIconIndex:0,relaunchCommand:`"${process.execPath}"`,relaunchDisplayName:'NurimAI'});};
 if(qa) {const profile = process.env.NURIMAI_QA_PROFILE;if(!profile || !path.isAbsolute(profile)) throw new Error('An isolated QA profile is required');app.setPath('userData',profile);}
 let chat,pet,live,tray,store,updates,controller;let history=[],visible=[],exiting=false;let interval,startTimer;
 let files=[],fileSeq=0,previousVersion='';const sentIds=new Set(); // attachments already shown on a sent message
@@ -18,7 +23,13 @@ const {Library} = require('./rag.cjs');const ragIndex=()=>path.join(app.getPath(
 // Ish topish (jobs.cjs): nearby places without a website or Telegram, suggested beside the pet a few times a day.
 const {JobFinder} = require('./jobs.cjs');const Jobs = require('./shared/jobs.js');let jobs,tipWin,jobsTimer;
 // QA runs never go online: a fixed spot and three places (one has a website, so two are suggested).
-const qaJobsFetch=async url=>Response.json(url.includes('nominatim')?[{display_name:'Sinov ko‘chasi, Toshkent, O‘zbekiston',lat:'41.3',lon:'69.2'}]:{elements:[{type:'node',id:1,lat:41.3005,lon:69.2,tags:{name:'Sinov sartaroshxonasi',shop:'hairdresser',phone:'+998 00 000 00 00'}},{type:'node',id:2,lat:41.301,lon:69.201,tags:{name:'Sinov kafe',amenity:'cafe'}},{type:'node',id:3,lat:41.302,lon:69.2,tags:{name:'Saytli do‘kon',shop:'clothes',website:'https://example.uz'}}]});
+const qaJobsFetch=async(url,init)=>{
+  if(url.includes('geojs'))return Response.json({latitude:'41.3',longitude:'69.2',city:'Tashkent'});
+  if(url.includes('/reverse'))return Response.json({address:{suburb:'Sinov mahallasi',city:'Toshkent'}});
+  if(url.includes('nominatim'))return Response.json([{display_name:'Sinov ko‘chasi, Toshkent, O‘zbekiston',lat:'41.3',lon:'69.2'}]);
+  const box=/bbox:(-?[\d.]+),(-?[\d.]+),(-?[\d.]+),(-?[\d.]+)/.exec(decodeURIComponent(String(init?.body||'')))||[0,41.2995,69.1995,41.3005,69.2005].map(String),lat=(Number(box[1])+Number(box[3]))/2,lon=(Number(box[2])+Number(box[4]))/2,id=Math.round(Math.abs(lat*lon*1000))%100000*10;
+  return Response.json({elements:[{type:'node',id:id+1,lat:lat+0.0005,lon,tags:{name:'Sinov sartaroshxonasi',shop:'hairdresser',phone:'+998 00 000 00 00'}},{type:'node',id:id+2,lat:lat+0.001,lon:lon+0.001,tags:{name:'Sinov kafe',amenity:'cafe'}},{type:'node',id:id+3,lat:lat+0.002,lon,tags:{name:'Saytli do‘kon',shop:'clothes',website:'https://example.uz'}}]});
+};
 // Ota-ona nazorati (parent-lock.cjs): with a PIN set, Settings, API keys and the AI's folders change only after the PIN.
 const {ParentLock} = require('./parent-lock.cjs');let parent;const parentLock=()=>parent||(parent=new ParentLock({file:path.join(app.getPath('userData'),'parent-lock.json')}));
 let lastTrace=''; // treys: how the last answer was made (Settings shows it)
@@ -68,24 +79,26 @@ async function captureScreen(){
 const LIVE_URL='https://ux7umid7.github.io/NurimAI/app/live.html?from=desktop';
 const onLivePage=contents=>contents===live?.webContents&&contents.getURL().startsWith(LIVE_URL.split('?')[0]);
 const micAllowed=(contents,permission,types)=>permission==='media'&&(contents===chat?.webContents||onLivePage(contents))&&types.length>0&&types.every(t=>t==='audio');
+// Ish topish's "📍 Joylashuvimni aniqlash": location for the chat window only, after the learner allowed it (jobs.json keeps the yes).
+const geoAllowed=(contents,permission)=>permission==='geolocation'&&contents===chat?.webContents&&Boolean(jobs?.state.settings.geo);
 // The live conversation (Gemini Live) runs on the phone app's page, which the server allows; the window stays on that page.
 function openLive(){
   if(live&&!live.isDestroyed()){live.show();live.focus();return;}
   live=new BrowserWindow({title:'NurimAI — jonli suhbat',width:430,height:760,minWidth:340,minHeight:560,autoHideMenuBar:true,backgroundColor:'#121317',icon:asset('Nuri.ico'),webPreferences:{nodeIntegration:false,contextIsolation:true,sandbox:true,webSecurity:true}});
   live.webContents.setWindowOpenHandler(()=>({action:'deny'}));
   live.webContents.on('will-navigate',(event,url)=>{if(!url.startsWith(LIVE_URL.split('?')[0]))event.preventDefault();});
-  live.on('closed',()=>{live=null;});live.loadURL(LIVE_URL);
+  taskbarIcon(live);live.on('closed',()=>{live=null;});live.loadURL(LIVE_URL);
 }
 function lockWindow(window,file){
   window.webContents.setWindowOpenHandler(()=>({action:'deny'}));window.webContents.on('will-navigate',event=>event.preventDefault());
-  window.webContents.session.setPermissionRequestHandler((contents,permission,callback,details)=>callback(micAllowed(contents,permission,details?.mediaTypes||[])));
-  window.webContents.session.setPermissionCheckHandler((contents,permission,_origin,details)=>micAllowed(contents,permission,details?.mediaType?[details.mediaType]:[]));window.loadFile(path.join(__dirname,file));
+  window.webContents.session.setPermissionRequestHandler((contents,permission,callback,details)=>callback(micAllowed(contents,permission,details?.mediaTypes||[])||geoAllowed(contents,permission)));
+  window.webContents.session.setPermissionCheckHandler((contents,permission,_origin,details)=>micAllowed(contents,permission,details?.mediaType?[details.mediaType]:[])||geoAllowed(contents,permission));window.loadFile(path.join(__dirname,file));
 }
 function createWindows(){
   const webPreferences={preload:path.join(__dirname,'preload.cjs'),nodeIntegration:false,contextIsolation:true,sandbox:true,webSecurity:true};
   chat=new BrowserWindow({title:'NurimAI',width:1000,height:700,minWidth:380,minHeight:520,show:false,frame:false,transparent:true,hasShadow:true,alwaysOnTop:store.value.topmost,icon:asset('Nuri.ico'),webPreferences});
-  pet=new BrowserWindow({title:'NurimAI — kichik yordamchi',width:PET.width,height:PET.height,show:false,frame:false,transparent:true,resizable:false,skipTaskbar:true,alwaysOnTop:store.value.topmost,webPreferences});
-  lockWindow(chat,'index.html');lockWindow(pet,'pet.html');
+  pet=new BrowserWindow({title:'NurimAI — kichik yordamchi',icon:asset('Nuri.ico'),width:PET.width,height:PET.height,show:false,frame:false,transparent:true,resizable:false,skipTaskbar:true,alwaysOnTop:store.value.topmost,webPreferences});
+  lockWindow(chat,'index.html');lockWindow(pet,'pet.html');taskbarIcon(chat);
   const area=screen.getPrimaryDisplay().workArea;const position=clamp(store.value.petPosition||{x:area.x+area.width-PET.width-20,y:area.y+area.height-PET.height-20},PET.width,PET.height);pet.setPosition(position.x,position.y);
   pet.once('ready-to-show',()=>{pet.show();setTimeout(()=>mood('wave'),1200);}); // Nur waves hello
   chat.once('ready-to-show',()=>{if(!process.argv.includes('--compact'))showChat();});chat.on('focus',activity);
@@ -214,7 +227,7 @@ function qaTone(){const rate=16000,n=rate*0.3,b=Buffer.alloc(44+n*2);b.write('RI
 // The tip beside the pet (tip.html): shown without taking focus; it goes after 25 seconds, on "Keyinroq" or on "Ko‘rish".
 function showTip(place){
   if(!tipWin||tipWin.isDestroyed()){
-    tipWin=new BrowserWindow({width:330,height:156,show:false,frame:false,transparent:true,resizable:false,skipTaskbar:true,alwaysOnTop:true,focusable:false,webPreferences:{preload:path.join(__dirname,'tip-preload.cjs'),nodeIntegration:false,contextIsolation:true,sandbox:true,webSecurity:true}});
+    tipWin=new BrowserWindow({title:'NurimAI — ish imkoniyati',icon:asset('Nuri.ico'),width:330,height:156,show:false,frame:false,transparent:true,resizable:false,skipTaskbar:true,alwaysOnTop:true,focusable:false,webPreferences:{preload:path.join(__dirname,'tip-preload.cjs'),nodeIntegration:false,contextIsolation:true,sandbox:true,webSecurity:true}});
     tipWin.webContents.setWindowOpenHandler(()=>({action:'deny'}));tipWin.webContents.on('will-navigate',event=>event.preventDefault());tipWin.loadFile(path.join(__dirname,'tip.html'));
   }
   placeTip();
@@ -247,7 +260,7 @@ async function announceUpdate(){
 function remind(){
   for(const r of practice.dueReminders()){
     mood('wave');
-    if(!qa&&Notification.isSupported()){const n=new Notification({title:r.kind==='practice'?'NurimAI · Kunlik mashq':'NurimAI · Eslatma',body:r.text});n.on('click',()=>{showChat();chat.webContents.send('open-panel','ustoz');});n.show();}
+    if(!qa&&Notification.isSupported()){const n=new Notification({title:r.kind==='practice'?'NurimAI · Kunlik mashq':'NurimAI · Eslatma',body:r.text,icon:nativeImage.createFromPath(asset('Nuri.ico'))});n.on('click',()=>{showChat();chat.webContents.send('open-panel','ustoz');});n.show();}
     if(chat&&!chat.isDestroyed())chat.webContents.send('reminder',r);
   }
 }
@@ -321,6 +334,11 @@ function registerIPC(){
   register('copy',text=>{if(typeof text==='string'&&text.length<=100000)clipboard.writeText(text);});
   // Ish topish: the list, its settings, statuses, map links, an AI-written offer and the Windows badge picture.
   register('jobs',()=>jobs.view());
+  register('jobs-locate',async()=>{
+    if(jobs.state.settings.geo)return true;
+    const answer=qa?0:(await dialog.showMessageBox(chat,{type:'question',buttons:['Ruxsat beraman','Yo‘q'],defaultId:0,cancelId:1,noLink:true,title:'Joylashuv',message:'NurimAI joylashuvingizni aniqlasinmi?',detail:'Faqat yaqin atrofdagi sayti yo‘q joylarni topish uchun. Joylashuv shu kompyuterda saqlanadi va faqat OpenStreetMap xaritasiga yuboriladi. Windows ham alohida ruxsat so‘rashi mumkin.'})).response;
+    if(answer!==0)return false;jobs.allowLocation();return true;
+  });
   register('jobs-configure',value=>jobs.configure(value&&typeof value==='object'?value:{}));
   register('jobs-suggest',async()=>{if(!await jobs.suggest())throw new UserError('Yangi joy qolmadi: radiusni kattalashtiring yoki boshqa turlarni tanlang.');return jobs.view();});
   register('jobs-read',()=>jobs.readAll());

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' https://nurimai-api.ux7umidjon7.workers.dev https://generativelanguage.googleapis.com https://overpass-api.de https://nominatim.openstreetmap.org https://ux7umid7.github.io; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' https://nurimai-api.ux7umidjon7.workers.dev https://generativelanguage.googleapis.com https://maps.mail.ru https://overpass-api.de https://overpass.private.coffee https://nominatim.openstreetmap.org https://ux7umid7.github.io; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <title>NurimAI</title>
 <meta name="description" content="NurimAI — telefoningizdagi o‘zbekcha AI ustoz: savol, rasm, fayl, ovoz, test va kartochkalar.">
 <meta name="theme-color" content="#121317" media="(prefers-color-scheme: dark)">
@@ -149,16 +149,18 @@
   <div class="page-head"><button class="icon-btn" value="close" aria-label="Orqaga"><svg><use href="#i-back"/></svg></button><div><h2>Ish topish</h2><small id="jobs-sub"></small></div><span></span></div>
   <div class="page-scroll">
     <details id="jobs-setup" class="card jobs-setup"><summary>⚙️ Sozlash</summary>
-      <p>Yaqin atrofingizdagi sayti ham, Telegram’i ham yo‘q joylarni (sartaroshxona, do‘kon, kafe…) kuniga bir necha marta bildirishnoma bilan ko‘rsataman. Ularga sayt yoki bot taklif qilib, buyurtma topasiz.</p>
+      <p>Sayti ham, Telegram’i ham yo‘q joylarni (sartaroshxona, do‘kon, kafe…) kuniga bir necha marta bildirishnoma bilan ko‘rsataman. Ularga sayt yoki bot taklif qilib, buyurtma topasiz.</p>
       <label class="row-switch"><span>Ish imkoniyatlarini ko‘rsatish</span><input type="checkbox" id="jobs-on"></label>
-      <label class="field">Manzil<input id="jobs-address" maxlength="200" placeholder="Toshkent, Chilonzor 9-kvartal" autocomplete="off"></label>
-      <button type="button" id="jobs-here">📍 Joylashuvim</button>
-      <div class="jobs-row"><label class="field">Radius<select id="jobs-radius"></select></label><label class="field">Kuniga<select id="jobs-perday"></select></label></div>
+      <div class="field">Qayerdan qidiray?<div id="jobs-scope" class="jobs-scope" role="radiogroup" aria-label="Qayerdan qidiray"></div></div>
+      <div id="jobs-near"><label class="field">Manzil<input id="jobs-address" maxlength="200" placeholder="Toshkent, Chilonzor 9-kvartal" autocomplete="off"></label>
+      <button type="button" id="jobs-here">📍 Joylashuvim</button></div>
+      <p id="jobs-far" class="jobs-far"></p>
+      <div class="jobs-row"><label class="field" id="jobs-radius-field">Radius<select id="jobs-radius"></select></label><label class="field">Kuniga<select id="jobs-perday"></select></label></div>
       <div id="jobs-cats" class="jobs-cats"></div>
       <div class="jobs-row"><button type="button" id="jobs-save" class="primary">Saqlash</button><button type="button" id="jobs-now">Hozir bitta</button></div>
       <p id="jobs-error" class="jobs-error" role="alert"></p>
     </details>
-    <ul id="jobs-list" class="jobs-list"></ul><p id="jobs-empty" class="muted">Hali joy yo‘q. Manzilni kiriting yoki «📍 Joylashuvim»ni bosing.</p>
+    <ul id="jobs-list" class="jobs-list"></ul><p id="jobs-empty" class="muted">Hali joy yo‘q. Qayerdan qidirishni tanlang va «Hozir bitta»ni bosing.</p>
     <p class="jobs-note">Joylar: © OpenStreetMap hissadorlari. Xaritada sayt ko‘rinmasa ham, u bo‘lishi mumkin — «Tekshirish» bilan qarang.</p>
   </div>
 </form></dialog>

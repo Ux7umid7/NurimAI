@@ -1,8 +1,11 @@
 // Telefon ilovasi sozlamalari. Server manzili sir emas (desktop ilova ichida ham bor); himoya - serverdagi limitlar va ruxsat etilgan manbalar.
 window.NURIM_CONFIG = Object.freeze({
   gateway: 'https://nurimai-api.ux7umidjon7.workers.dev',
-  version: '0.9.1',
+  version: '0.9.2',
   whatsNew: [
+    '💼 «Ish topish» tuzatildi: xarita serverlari band bo‘lsa ham joylar endi topiladi — NurimAI bir nechta serverni navbat bilan so‘raydi (oldin «Kuting…» tugamay, 0 ta joy chiqardi).',
+    '🏙 Joylashuv shart emas: «Butun O‘zbekiston» (har safar boshqa shahar yoki tuman) yoki «Butun dunyo»dan qidiring. Chet el uchun taklif matnini AI o‘sha shahar tilida yozadi.',
+    '🔔 «Ish imkoniyatlarini ko‘rsatish» yoqilganda birinchi taklif darhol chiqadi, keyingilari kun davomida turli vaqtda keladi.',
     '🧸 Qahramon tanlash hamma ekranda to‘g‘ri ko‘rinadi: tor oynada Pufak va Nur yonma-yon turadi.',
     '🎙 Jonli suhbatda mikrofon o‘chirilganda «Mikrofon o‘chiq» yozuvi endi o‘z-o‘zidan yo‘qolib qolmaydi.',
     '💼 Ish topish: yaqin atrofdagi sayti yoki Telegram’i yo‘q joylarni (sartaroshxona, do‘kon, kafe…) kuniga bir necha marta ko‘rsataman — ularga sayt yoki bot taklif qilib, buyurtma topasiz. Har joyda xarita, tekshirish va AI yozgan taklif matni; ikonka ustida qizil son — yangilari. Yuqoridagi 💼 tugmasidan yoqing; 📍 Joylashuvim bilan.',

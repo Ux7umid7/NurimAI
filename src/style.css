@@ -250,3 +250,7 @@ pre{white-space:pre-wrap;font:11px/1.6 inherit;color:var(--muted)}
 /* The window has no frame: its title bar and sidebar are drag areas for Windows. A dialog drawn over them must not be one, or
    a real mouse click there (on ✕, say) moves the window instead of pressing the button. */
 dialog,dialog *{-webkit-app-region:no-drag}
+
+/* Ish topish: where to search (chips like the kinds of place), the location button, the far-search note. */
+.jobs-scope{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.jobs-scope .chip-check{position:relative;color:var(--ink);cursor:pointer}#jobs-scope input{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;border:0;opacity:0;cursor:pointer}.jobs-scope .chip-check:has(input:focus-visible){outline:2px solid var(--gold);outline-offset:2px}.jobs-scope .chip-check:has(input:checked){border-color:var(--gold);box-shadow:0 0 0 1px var(--gold) inset}
+.jobs-here{margin-top:8px}.jobs-far{margin:10px 0 0;font-size:12.5px}.jobs-far:empty{display:none}

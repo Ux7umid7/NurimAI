@@ -234,6 +234,10 @@ init().then(renderSide).catch(e=>notice(e.message));
 
 // 💼 Ish topish (src/jobs.cjs): nearby places without a website or Telegram, the red badge and the list with its settings.
 const JOB_STATUS={new:'Yangi',contacted:'Bog‘landim',deal:'Kelishildi',no:'Kerak emas'};let jobsView=null;
+const JOB_FAR={uz:'Har safar O‘zbekistonning boshqa shahri yoki tumanidan (Samarqand, Namangan, Nukus, Chilonzor…) qidiraman. Telefoni bor joylar birinchi chiqadi.',world:'Har safar dunyoning boshqa shahridan (Istanbul, Dubay, Moskva, Berlin…) qidiraman. Taklif matnini AI shu shahar tilida, ostida o‘zbekcha tarjimasi bilan yozadi.'};
+const jobsScope=()=>$('jobs-scope').querySelector('input:checked')?.value||'uz';
+// Near: the address, the location button and the radius; Uzbekistan / the world: a note on how the cities are chosen.
+function jobsScopeShown(){const scope=jobsScope();$('jobs-near').hidden=scope!=='near';$('jobs-radius-field').hidden=scope!=='near';$('jobs-far').textContent=JOB_FAR[scope]||'';}
 function jobsBadge(view){
   jobsView=view;const n=view?.unread||0;$('jobs-badge').hidden=!n;$('jobs-badge').textContent=n>9?'9+':String(n);
   // Windows taskbar: a red circle with the number over NurimAI's icon (the Mac dock gets its count from the main process).
@@ -243,18 +247,20 @@ function jobsBadge(view){
 function jobButton(label,title,onclick){const b=document.createElement('button');b.type='button';b.textContent=label;b.title=title;b.onclick=onclick;return b;}
 function renderJobs(view){
   jobsBadge(view);const s=view.settings;
-  $('jobs-sub').textContent=s.on&&s.place?`${s.place.label} · ${view.places} ta joy topilgan`:'Yaqin atrofdagi buyurtmachilar';
+  const scopeName=view.scopes.find(x=>x.id===s.scope)?.label.replace(/^\S+\s/,'')||'';
+  $('jobs-sub').textContent=s.scope==='near'?(s.place?`${s.place.label} · ${view.places} ta joy topilgan`:'Sayti yo‘q bizneslar — sizning buyurtmachilaringiz'):`${scopeName}${view.area?` · hozir: ${view.area}`:''}${view.places?` · ${view.places} ta joy topilgan`:''}`;
+  if(!$('jobs-scope').contains(document.activeElement))$('jobs-scope').replaceChildren(...view.scopes.map(x=>{const l=document.createElement('label');l.className='chip-check';const i=document.createElement('input');i.type='radio';i.name='jobs-scope';i.value=x.id;i.checked=x.id===s.scope;i.onchange=jobsScopeShown;l.append(i,` ${x.label}`);return l;}));jobsScopeShown();
   $('jobs-on').checked=s.on;if(document.activeElement!==$('jobs-address'))$('jobs-address').value=s.place?.label||'';
   $('jobs-radius').replaceChildren(...view.radii.map(r=>new Option(r<1000?`${r} m`:`${r/1000} km`,r,false,r===s.radius)));
   $('jobs-perday').replaceChildren(...view.perDays.map(n=>new Option(`${n} marta`,n,false,n===s.perDay)));
   $('jobs-cats').replaceChildren(...view.categories.map(c=>{const l=document.createElement('label');l.className='chip-check';const i=document.createElement('input');i.type='checkbox';i.value=c.id;i.checked=s.categories.includes(c.id);l.append(i,` ${c.icon} ${c.label}`);return l;}));
-  if(!s.place)$('jobs-setup').open=true;$('jobs-empty').hidden=view.inbox.length>0;
+  if(!s.on&&!view.inbox.length)$('jobs-setup').open=true;$('jobs-empty').hidden=view.inbox.length>0;
   $('jobs-list').replaceChildren(...view.inbox.map(p=>{
     const li=document.createElement('li');li.className=`job-card${p.read?'':' unread'}${p.status==='no'?' muted-card':''}`;
     const head=document.createElement('div');head.className='job-head';const name=document.createElement('strong');name.textContent=`${p.icon} ${p.name}`;
     const status=document.createElement('select');status.setAttribute('aria-label',`${p.name}: holat`);status.append(...Object.entries(JOB_STATUS).map(([k,v])=>new Option(v,k,false,k===p.status)));status.onchange=async()=>renderJobs(await call(window.nurim.jobsStatus(p.id,status.value)));
     head.append(name,status);
-    const meta=document.createElement('p');meta.className='job-meta';meta.textContent=[p.kind,p.distanceText+' narida',p.address,p.phone&&`☎ ${p.phone}`,p.hours&&`🕘 ${p.hours}`].filter(Boolean).join(' · ');
+    const meta=document.createElement('p');meta.className='job-meta';meta.textContent=[p.kind,p.distanceText,p.address,p.phone&&`☎ ${p.phone}`,p.hours&&`🕘 ${p.hours}`].filter(Boolean).join(' · ');
     const actions=document.createElement('div');actions.className='job-actions';
     const offerBox=document.createElement('div');offerBox.className='job-offer';
     const showOffer=text=>{offerBox.replaceChildren();if(!text)return;const t=document.createElement('textarea');t.readOnly=true;t.value=text;t.rows=5;const copy=jobButton('Nusxa','Taklifni nusxalash',async()=>{await call(window.nurim.copy(text));copy.textContent='Olindi ✓';});offerBox.append(t,copy);};
@@ -265,10 +271,18 @@ function renderJobs(view){
 }
 async function openJobs(){$('jobs-error').textContent='';renderJobs(await call(window.nurim.jobs()));if(!$('jobs-dialog').open)$('jobs-dialog').showModal();if(jobsView.unread)renderJobs(await call(window.nurim.jobsRead()));}
 $('jobs').onclick=()=>openJobs().catch(e=>notice(e.message));$('close-jobs').onclick=()=>$('jobs-dialog').close();
-async function jobsDo(button,action){$('jobs-error').textContent='';const label=button.textContent;button.disabled=true;button.textContent='Kuting…';try{renderJobs(await call(action()));}catch(e){$('jobs-error').textContent=e.message;}finally{button.disabled=false;button.textContent=label;}}
-const jobsSettings=()=>({on:$('jobs-on').checked,address:$('jobs-address').value,radius:Number($('jobs-radius').value),perDay:Number($('jobs-perday').value),categories:[...$('jobs-cats').querySelectorAll('input:checked')].map(i=>i.value)});
+async function jobsDo(button,action){$('jobs-error').textContent='';const label=button.textContent;button.disabled=true;button.textContent='Qidirilmoqda…';try{renderJobs(await call(action()));}catch(e){$('jobs-error').textContent=e.message;}finally{button.disabled=false;button.textContent=label;}}
+const jobsSettings=()=>({on:$('jobs-on').checked,scope:jobsScope(),address:jobsScope()==='near'?$('jobs-address').value:'',radius:Number($('jobs-radius').value),perDay:Number($('jobs-perday').value),categories:[...$('jobs-cats').querySelectorAll('input:checked')].map(i=>i.value)});
 $('jobs-save').onclick=()=>jobsDo($('jobs-save'),()=>window.nurim.jobsConfigure(jobsSettings()));
-$('jobs-now').onclick=()=>jobsDo($('jobs-now'),async()=>{const r=await window.nurim.jobsConfigure(jobsSettings());return r.ok?window.nurim.jobsSuggest():r;});
+$('jobs-now').onclick=()=>jobsDo($('jobs-now'),async()=>{const r=await window.nurim.jobsConfigure(jobsSettings());return r.ok&&!r.data?.suggested?window.nurim.jobsSuggest():r;});
+// 📍: NurimAI asks first; then Windows location (Windows may ask too); without it, the rough city of the internet address.
+const jobsPosition=()=>new Promise(resolve=>{if(!navigator.geolocation)return resolve(null);navigator.geolocation.getCurrentPosition(p=>resolve({lat:p.coords.latitude,lon:p.coords.longitude}),()=>resolve(null),{enableHighAccuracy:false,timeout:12000,maximumAge:600000});});
+$('jobs-here').onclick=()=>jobsDo($('jobs-here'),async()=>{
+  const allowed=await call(window.nurim.jobsLocate());if(!allowed)return {ok:false,error:'Joylashuvga ruxsat berilmadi. Manzilni yozing yoki «Butun O‘zbekiston»ni tanlang.'};
+  const point=await jobsPosition(),r=await window.nurim.jobsConfigure({...jobsSettings(),scope:'near',address:'',...(point?{point}:{rough:true})});
+  if(r.ok&&!point)notice('Windows joylashuvi o‘chiq ekan: shaharni Internet manzili bo‘yicha taxminan oldim. Aniqroq bo‘lishi uchun Windows sozlamalarida «Joylashuv»ni yoqing yoki manzilni yozing.');
+  return r;
+});
 window.nurim.onJobs(view=>{if($('jobs-dialog').open)renderJobs(view);else jobsBadge(view);});
 window.nurim.onPanel(name=>{if(name==='jobs')openJobs().catch(e=>notice(e.message));});
 call(window.nurim.jobs()).then(jobsBadge).catch(()=>{});

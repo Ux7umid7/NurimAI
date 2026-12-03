@@ -257,3 +257,7 @@ button.primary,.today-grid button,.gen-form button,.runner .row button,.deck-lis
 
 /* Hero picker on a narrow phone: the label above, the two heroes side by side in equal columns. */
 @media (max-width:440px){.char-row{flex-direction:column;align-items:stretch}.chars{display:grid;grid-template-columns:1fr 1fr}.char{padding-right:10px}}
+
+/* Ish topish: where to search (chips like the kinds of place) and the far-search note. */
+.jobs-scope{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.jobs-scope .chip-check{position:relative;color:var(--ink);cursor:pointer}#jobs-scope input{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;border:0;opacity:0;cursor:pointer}.jobs-scope .chip-check:has(input:focus-visible){outline:2px solid var(--gold);outline-offset:2px}.jobs-scope .chip-check:has(input:checked){border-color:var(--gold);box-shadow:0 0 0 1px var(--gold) inset}
+.jobs-far{margin:10px 0 0;font-size:13px;color:var(--muted)}.jobs-far:empty{display:none}
