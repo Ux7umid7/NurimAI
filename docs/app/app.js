@@ -177,7 +177,7 @@ async function askAI(question, { extra = [], signal, voice = false, withHistory 
       const asked = NurimPrompt.withLanguage(NurimGuard.forAI({ crisis: guard.crisis, text: facts ? NurimMemory.withMemory(guard.text, facts) : guard.text }), guard.text);
       const reply = await askOwn(key, asked, withHistory ? recent() : [], sentFiles.map(f => f.kind === 'text' ? { ...f, text: NurimGuard.untrusted(f.text).text } : f), long, signal);
       const noted = facts ? NurimMemory.splitMemory(reply.text) : { text: reply.text, facts: [] }; keepFacts(noted.facts);
-      return { text: NurimGuard.reply(noted.text.trim(), guard), incomplete: reply.incomplete, remembered: noted.facts };
+      return { text: NurimGuard.reply(long ? noted.text.trim() : NurimPrompt.polish(noted.text, guard.text), guard), incomplete: reply.incomplete, remembered: noted.facts }; // tiniq javob, as on the server
     } catch (e) { if (signal?.aborted) throw e; }
   }
   const r = await gateway('/chat', { deviceId, history: withHistory ? recent() : [], question, ...(sentFiles.length ? { files: sentFiles } : {}), ...(long ? { long: true } : {}), ...(remember && !sentFiles.length ? { cache: true } : {}), ...(facts ? { memory: facts } : {}) }, signal, sentFiles.length || long ? 120000 : 90000); // long: a referat/presentation plan
@@ -393,7 +393,7 @@ const reminderId = text => { let h = 7; for (const c of text) h = (h * 31 + c.ch
 async function scheduleReminders() {
   if (!Notify) return;
   try {
-    const pending = await Notify.getPending(); if (pending.notifications.length) await Notify.cancel({ notifications: pending.notifications.map(n => ({ id: n.id })) });
+    const pending = await Notify.getPending(), own = pending.notifications.filter(n => n.id < 1500000000); if (own.length) await Notify.cancel({ notifications: own.map(n => ({ id: n.id })) }); // Ish topish keeps its own (jobs.js)
     const s = practice.state, list = [];
     const at = (time, extra = {}) => { const [hour, minute] = time.split(':').map(Number); return { hour, minute, ...extra }; };
     if (s.practiceReminder.on) list.push({ id: 1, title: 'NurimAI · Kunlik mashq', body: 'Kunlik mashq vaqti! Bir necha kartochka yoki kichik test 🔥', schedule: { on: at(s.practiceReminder.time), allowWhileIdle: true }, extra: { panel: 'ustoz' } });

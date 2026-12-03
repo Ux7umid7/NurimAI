@@ -11,7 +11,7 @@ class UpdateController {
     updater.on('update-not-available', () => this.set('current','Eng yangi versiya o‘rnatilgan.'));
     updater.on('update-available', info => this.set(this.enabled?'downloading':'available',`${info.version} ${this.enabled?'versiya yuklanmoqda…':'versiya mavjud. Yuklab olish tugmasidan foydalaning.'}`));
     updater.on('download-progress', info => this.set('downloading',`Yangilanish yuklanmoqda: ${Math.floor(info.percent)}%`));
-    updater.on('update-downloaded', info => this.set('ready',`${info.version} tayyor. Dasturdan to‘liq chiqqanda o‘rnatiladi.`));
+    updater.on('update-downloaded', info => this.set('ready',`${info.version} tayyor. NurimAI ishlatilmay turganda o‘zi o‘rnatiladi va qayta ochiladi.`));
     updater.on('error', () => this.set('error','Yangilanishni olish imkoni bo‘lmadi. Keyinroq yana tekshiriladi.'));
   }
   set(phase,text) { this.state = {phase,text}; this.onStatus(this.state); }
@@ -23,5 +23,8 @@ class UpdateController {
     try { await this.pending; } finally { this.pending = null; } return this.state;
   }
   install() { if(this.reason || this.state.phase !== 'ready') return false; this.updater.quitAndInstall(false,true); return true; }
+  // A tray app is rarely quit, so a downloaded update would wait for a button: it installs itself, silently, at a quiet moment
+  // (idle() says nobody is using NurimAI right now) and NurimAI opens again by itself.
+  installWhenIdle(idle) { if(this.reason || !this.enabled || this.state.phase !== 'ready' || !idle()) return false; this.set('installing','Yangilanish o‘rnatilmoqda…'); this.updater.quitAndInstall(true,true); return true; }
 }
 module.exports = { UpdateController };

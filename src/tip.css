@@ -1,0 +1,14 @@
+/* The tip beside the pet: the brand's night card with a gold edge, readable on any desktop. */
+html, body { margin: 0; background: transparent; overflow: hidden; font-family: 'Onest', system-ui, sans-serif; user-select: none; }
+.tip { box-sizing: border-box; margin: 6px; padding: 12px 14px 12px; border-radius: 18px; background: #16171c; color: #F6F1E7;
+  border: 1.5px solid rgba(214,172,85,.55); box-shadow: 0 10px 28px rgba(0,0,0,.45), 0 0 24px rgba(214,172,85,.18); animation: in .35s ease-out; }
+@keyframes in { from { opacity: 0; transform: translateX(14px); } to { opacity: 1; transform: none; } }
+.tip-head { display: flex; align-items: center; justify-content: space-between; }
+.tag { font-size: 12px; font-weight: 700; letter-spacing: .4px; color: #D6AC55; }
+#close { width: 24px; height: 24px; border: 0; border-radius: 50%; background: transparent; color: #8A8C94; font-size: 18px; line-height: 1; cursor: pointer; }
+#close:hover { color: #F6F1E7; background: #2C2D34; }
+p { margin: 6px 0 10px; font-size: 13.5px; line-height: 1.45; }
+.tip-actions { display: flex; gap: 8px; }
+.tip-actions button { flex: 1; padding: 7px 10px; border-radius: 999px; border: 1px solid #2C2D34; background: #1F2026; color: #F6F1E7; font: 600 13px 'Onest', sans-serif; cursor: pointer; }
+.tip-actions .primary { background: linear-gradient(135deg, #F2D68F, #D6AC55); color: #121317; border-color: transparent; }
+@media (prefers-reduced-motion: reduce) { .tip { animation: none; } }

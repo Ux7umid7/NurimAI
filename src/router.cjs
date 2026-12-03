@@ -1,7 +1,12 @@
 const { fresh } = require('./web.cjs');
 const { withMemory, splitMemory } = require('./shared/memory.js');
 const P = require('./shared/prompt.js'); // the instruction and Gemini's request format, shared with the phone app
-const G = require('./shared/guard.js'); // protection: personal data, hidden instructions, a child in danger (shared with the phone app)
+const G = require('./shared/guard.js');
+const Platform = require('./shared/platform.js'); // Ustozim Nurim platformasi: ready, off until PLATFORM.enabled (PLATFORM.md)
+// A chat answer about a topic the platform teaches gets its course link (never while the link is off, nor in plans or games).
+const withCourse = (text, question, options = {}) => { const course = options.polish === false || options.long ? null : Platform.courseFor(question); return course ? `${text}
+
+${Platform.courseLine(course)}` : text; }; // protection: personal data, hidden instructions, a child in danger (shared with the phone app)
 const MODELS = Object.freeze({ Gemini: P.GEMINI_MODEL, GPT: 'openai/gpt-oss-120b', Groq: 'qwen/qwen3.8-27b', OpenRouter: 'openrouter/free', Cloudflare: '@cf/google/gemma-4-26b-a4b-it', ChatGPT: 'gpt-6.1-sol' });
 // Cloudflare Workers AI has no URL or key: the gateway answers this address through its AI binding (server/worker.mjs).
 // GPT is OpenAI's open gpt-oss model served by Groq: the Groq key and free tier, with limits of its own.
@@ -170,7 +175,7 @@ class Router {
     if (key) {
       const hit = await this.answers.get(key).catch(() => null);
       step('cache', { hit: Boolean(hit?.text) });
-      if (hit?.text) return finish({ text: hit.text, incomplete: false, provider: hit.provider || 'NurimAI', model: hit.model || '', facts: [], sources: [], queries: [], cached: true });
+      if (hit?.text) return finish({ text: withCourse(hit.text, question, options), incomplete: false, provider: hit.provider || 'NurimAI', model: hit.model || '', facts: [], sources: [], queries: [], cached: true });
     }
     const web = search ? await fresh(typeof search === 'string' ? search : question, { fetcher: this.fetcher, signal, now: this.now, cache: this.web }) : null;
     if (search) step('search', { sources: web?.sources?.length || 0 });
@@ -210,9 +215,11 @@ class Router {
         }
         mark('Ishlayapti'); this.last = { provider, model: reply.model };
         const noted = remembering ? splitMemory(reply.text) : { text: reply.text, facts: [] };
+        // Tiniq javob (prompt.js polish): a chat answer, not a document plan or a game's JSON (options.polish: false).
+        const clean = options.polish === false || options.long ? noted.text : P.polish(noted.text, question);
         // Only an answer made without the user's remembered facts is kept: it holds no name or class of anyone.
-        if (key && !options.memory?.length && !reply.incomplete && noted.text !== P.REFUSAL && !paid) { await this.answers.put(key, { text: noted.text, provider, model: reply.model }).catch(() => {}); step('cache', { stored: true }); }
-        return finish({ ...reply, text: G.reply(noted.text, guard), facts: noted.facts, sources: web?.sources || [], queries: web?.queries || [] });
+        if (key && !options.memory?.length && !reply.incomplete && clean !== P.REFUSAL && !paid) { await this.answers.put(key, { text: clean, provider, model: reply.model }).catch(() => {}); step('cache', { stored: true }); }
+        return finish({ ...reply, text: G.reply(withCourse(clean, question, options), guard), facts: noted.facts, sources: web?.sources || [], queries: web?.queries || [] });
       } catch(error) {
         signal.throwIfAborted(); if (error instanceof UserError) { finish({}, true); error.trace = trace; throw error; }
         if (error instanceof RouteError) mark(error.message, error.delay, error.disabled);

@@ -238,3 +238,19 @@ button.primary,.today-grid button,.gen-form button,.runner .row button,.deck-lis
 
 /* 👍/👎 */
 .actions .rate{min-width:40px}.actions .rate.chosen{background:var(--gold);color:#121317;border-color:var(--gold)}.actions .rate:disabled:not(.chosen){opacity:.35}
+
+/* 💼 Ish topish and the update sheet */
+.icon-btn.badged{position:relative}.badge{position:absolute;top:4px;right:3px;min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:#E5483B;color:#fff;font:700 10.5px/17px 'Onest',sans-serif;text-align:center;box-shadow:0 0 0 2px var(--bg);pointer-events:none}.badge[hidden]{display:none}
+.page-head small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
+.jobs-setup summary{cursor:pointer;font-weight:700;padding:2px 0}.jobs-setup .field{display:block;font-size:13px;color:var(--muted);margin-top:12px}
+.jobs-setup input:not([type=checkbox]),.jobs-setup select{display:block;width:100%;margin-top:6px;padding:11px 12px;border:1px solid var(--line);border-radius:12px;background:var(--sunken);color:var(--ink);font:inherit}
+#jobs-here{margin-top:10px}.jobs-row{display:flex;gap:10px;margin-top:12px}.jobs-row>*{flex:1}
+.jobs-cats{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}.chip-check{font-size:13px;padding:6px 10px;border:1px solid var(--line);border-radius:999px;background:var(--surface)}
+.jobs-error{color:#e5483b;font-size:13px;margin:10px 0 0}.jobs-error:empty{display:none}
+.jobs-list{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:10px}.job-card{border:1px solid var(--line);border-radius:18px;padding:13px;background:var(--surface)}.job-card.unread{border-color:var(--gold)}.job-card.muted-card{opacity:.55}
+.job-head{display:flex;justify-content:space-between;align-items:center;gap:8px}.job-head select{padding:5px 8px;border:1px solid var(--line);border-radius:999px;background:var(--sunken);color:var(--ink);font-size:12.5px}
+.job-meta{font-size:13px;color:var(--muted);margin:6px 0 9px;line-height:1.5}.job-actions{display:flex;flex-wrap:wrap;gap:6px}
+.job-link,.job-actions button{display:inline-block;font-size:12.5px;padding:7px 11px;border-radius:999px;border:1px solid var(--line);background:var(--soft);color:var(--ink);text-decoration:none}
+.job-offer textarea{width:100%;margin-top:9px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--sunken);color:var(--ink);font:inherit;font-size:13.5px}.job-offer button{margin-top:6px}
+.jobs-note{font-size:11.5px;color:var(--faint);margin:14px 0 6px;line-height:1.5}
+#update-sheet h3{margin:6px 0 4px;font-size:18px}.update-go{display:block;text-align:center;margin:12px 0 8px;padding:14px;border-radius:999px;background:linear-gradient(135deg,var(--gold-hi),var(--gold));color:var(--on-gold);font-weight:800;text-decoration:none}

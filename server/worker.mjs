@@ -179,7 +179,7 @@ export class AiGateway {
     const limits=limitsFor(this.env)['tg-group'];
     const allowed=await this.state.storage.transaction(async tx=>{const next=budget(await tx.get('tg-group'),Date.now(),who,who,limits);if(next.allowed)await tx.put('tg-group',next.data);return next;});
     if(!allowed.allowed)throw Object.assign(new Error('group limit'),{code:'limit'});
-    this.active++;try{const reply=await this.router.ask(this.settings(),[],prompt,AbortSignal.timeout(60000),[],{search:false});await this.note('group',reply.trace);return reply.text;}finally{this.active--;}
+    this.active++;try{const reply=await this.router.ask(this.settings(),[],prompt,AbortSignal.timeout(60000),[],{search:false,polish:false});await this.note('group',reply.trace);return reply.text;}finally{this.active--;}
   }
   // Telegram resends an update it thinks failed: each one is answered once (per chat, update ids only grow).
   // Every request to an AI service goes through here: Gemini requests are counted per Pacific day (Google's free limits reset

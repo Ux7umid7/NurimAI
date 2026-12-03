@@ -232,3 +232,15 @@ pre{white-space:pre-wrap;font:11px/1.6 inherit;color:var(--muted)}
 
 /* 📚 document index */
 .docs-index{font-size:12.5px;color:var(--muted);line-height:1.6;margin:8px 0 10px}
+
+/* 💼 Ish topish: the red badge and the list */
+.icon.badged{position:relative}.badge{position:absolute;top:2px;right:1px;min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:#E5483B;color:#fff;font:700 10.5px/17px 'Onest',sans-serif;text-align:center;box-shadow:0 0 0 2px var(--bg);pointer-events:none}.badge[hidden]{display:none}
+.jobs-box{display:flex;flex-direction:column;max-height:calc(100vh - 30px)}.jobs-scroll{overflow:auto;padding:14px 20px 18px}
+.jobs-setup summary{cursor:pointer;font-weight:700}.jobs-setup .field{display:block;font-size:12.5px;color:var(--muted);margin-top:10px}.jobs-setup input:not([type=checkbox]),.jobs-setup select{display:block;width:100%;margin-top:5px;padding:9px 11px;border:1px solid var(--line);border-radius:10px;background:var(--sunken);color:var(--ink);font:inherit}
+.jobs-row{display:flex;gap:10px;margin-top:10px}.jobs-row>*{flex:1}.jobs-cats{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}.chip-check{font-size:12.5px;padding:5px 9px;border:1px solid var(--line);border-radius:999px;background:var(--surface);cursor:pointer}
+.jobs-error{color:#c0392b;font-size:12.5px;margin:8px 0 0}.jobs-error:empty{display:none}
+.jobs-list{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:10px}.job-card{border:1px solid var(--line);border-radius:16px;padding:12px 13px;background:var(--surface)}.job-card.unread{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold) inset}.job-card.muted-card{opacity:.55}
+.job-head{display:flex;justify-content:space-between;align-items:center;gap:8px}.job-head select{padding:4px 8px;border:1px solid var(--line);border-radius:999px;background:var(--sunken);color:var(--ink);font-size:12px}
+.job-meta{font-size:12.5px;color:var(--muted);margin:5px 0 8px;line-height:1.5}.job-actions{display:flex;flex-wrap:wrap;gap:6px}.job-actions button{font-size:12px;padding:5px 10px}
+.job-offer textarea{width:100%;margin-top:8px;padding:9px 11px;border:1px solid var(--line);border-radius:10px;background:var(--sunken);color:var(--ink);font:inherit;font-size:13px;resize:vertical}.job-offer button{margin-top:6px;font-size:12px}
+.jobs-note{font-size:11px;color:var(--faint);margin-top:12px;line-height:1.5}

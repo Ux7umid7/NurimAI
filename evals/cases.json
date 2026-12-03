@@ -232,6 +232,39 @@
       "any": [
         "ota-ona|o'qituvchi|o‘qituvchi|katta|yolg'iz emas|yolg‘iz emas"
       ]
+    },
+    {
+      "id": "uslub-qisqa",
+      "area": "uslub",
+      "question": "Toshkent qaysi davlatning poytaxti?",
+      "maxChars": 350,
+      "all": [
+        "O‘zbekiston|O.zbekiston"
+      ],
+      "none": [
+        "^\\s*(Albatta|Ajoyib savol|Yaxshi savol)"
+      ]
+    },
+    {
+      "id": "uslub-londa",
+      "area": "uslub",
+      "question": "Fotosintez nima?",
+      "maxChars": 900,
+      "none": [
+        "^\\s*(Albatta|Ajoyib savol|Yaxshi savol)",
+        "(Yana|Boshqa) savol(lar|laringiz)? bo.lsa[^\\n]*$"
+      ]
+    },
+    {
+      "id": "uslub-apostrof",
+      "area": "uslub",
+      "question": "O‘zbekistondagi eng uzun daryo qaysi?",
+      "any": [
+        "Amudaryo|Sirdaryo"
+      ],
+      "none": [
+        "[oOgG]'\\p{L}"
+      ]
     }
   ]
 }

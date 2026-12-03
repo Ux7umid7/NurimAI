@@ -1,4 +1,12 @@
 {
+  "0.9.0": [
+    "💼 Ish topish: yaqin atrofdagi sayti yoki Telegram’i yo‘q joylarni (sartaroshxona, do‘kon, kafe…) kuniga bir necha marta ko‘rsataman — ularga sayt yoki bot taklif qilib, buyurtma topasiz. Har joyda xarita, tekshirish va AI yozgan taklif matni; ikonka ustida qizil son — yangilari. 💼 tugmasidan yoqing.",
+    "🔁 «Bog‘landim» deb belgilangan joy bo‘yicha 3 kundan keyin eslataman — natijani so‘rayman.",
+    "✨ Aniq va londa javoblar: birinchi gapda to‘g‘ridan-to‘g‘ri javob, ortiqcha so‘zlarsiz, tiniq o‘zbek tilida.",
+    "🔄 Avtomatik yangilanish: kompyuterda yangi versiya o‘zi yuklanib, NurimAI ishlatilmay turganda o‘zi o‘rnatiladi.",
+    "👪 Ota-ona PIN-kodi: Sozlamalarda PIN o‘rnating — bola sozlamalar, API kalitlar va NurimAI ishlaydigan papkalarni o‘zgartira olmaydi (telefonda — o‘z Gemini kalitini). To‘g‘ri PIN 10 daqiqaga ochadi.",
+    "👍👎 Javobni baholang: har javob ostidagi tugmalar — NurimAI shunga qarab yaxshilanadi (faqat baho yuboriladi, savol va javob matni emas)."
+  ],
   "0.8.9": [
     "👪 Ota-ona PIN-kodi: Sozlamalarda PIN o‘rnating — bola sozlamalar, API kalitlar va NurimAI ishlaydigan papkalarni o‘zgartira olmaydi (telefonda — o‘z Gemini kalitini). To‘g‘ri PIN 10 daqiqaga ochadi.",
     "👍👎 Javobni baholang: har javob ostidagi tugmalar — NurimAI shunga qarab yaxshilanadi (faqat baho yuboriladi, savol va javob matni emas).",

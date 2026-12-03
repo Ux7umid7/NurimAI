@@ -1,4 +1,4 @@
-const {app,BrowserWindow,ipcMain,screen,Menu,Tray,nativeImage,globalShortcut,safeStorage,dialog,clipboard,ClipboardItem,shell,desktopCapturer,systemPreferences,Notification} = require('electron');
+const {app,BrowserWindow,ipcMain,screen,Menu,Tray,nativeImage,globalShortcut,safeStorage,dialog,clipboard,ClipboardItem,shell,desktopCapturer,systemPreferences,Notification,powerMonitor} = require('electron');
 const fs = require('node:fs');const path = require('node:path');const {pathToFileURL} = require('node:url');
 const {Router,UserError,PAID,speak,withSources,memoryAnswers,traceLine} = require('./router.cjs');const {Store,KEYS} = require('./store.cjs');const {claude} = require('./claude.cjs');const {Folders,work,named} = require('./folders.cjs');const {askGateway,speakGateway,sendFeedback} = require('./gateway.cjs');
 const {UpdateController} = require('./updater.cjs');const release = require('./release-config.json');
@@ -15,6 +15,10 @@ let chats,chatId=Chats.newId(),explainKey=false,explaining=false; // chatId: the
 let practice,generating=null,remindTimer; // Ustoz rejimi: testlar, kartochkalar, eslatmalar
 const router = new Router({extra:{Claude:claude()},answers:memoryAnswers()}); // kesh: the same first chat question is answered once
 const {Library} = require('./rag.cjs');const ragIndex=()=>path.join(app.getPath('userData'),'rag-index.json');
+// Ish topish (jobs.cjs): nearby places without a website or Telegram, suggested beside the pet a few times a day.
+const {JobFinder} = require('./jobs.cjs');const Jobs = require('./shared/jobs.js');let jobs,tipWin,jobsTimer;
+// QA runs never go online: a fixed spot and three places (one has a website, so two are suggested).
+const qaJobsFetch=async url=>Response.json(url.includes('nominatim')?[{display_name:'Sinov ko‘chasi, Toshkent, O‘zbekiston',lat:'41.3',lon:'69.2'}]:{elements:[{type:'node',id:1,lat:41.3005,lon:69.2,tags:{name:'Sinov sartaroshxonasi',shop:'hairdresser',phone:'+998 00 000 00 00'}},{type:'node',id:2,lat:41.301,lon:69.201,tags:{name:'Sinov kafe',amenity:'cafe'}},{type:'node',id:3,lat:41.302,lon:69.2,tags:{name:'Saytli do‘kon',shop:'clothes',website:'https://example.uz'}}]});
 // Ota-ona nazorati (parent-lock.cjs): with a PIN set, Settings, API keys and the AI's folders change only after the PIN.
 const {ParentLock} = require('./parent-lock.cjs');let parent;const parentLock=()=>parent||(parent=new ParentLock({file:path.join(app.getPath('userData'),'parent-lock.json')}));
 let lastTrace=''; // treys: how the last answer was made (Settings shows it)
@@ -207,6 +211,38 @@ async function generate(options){
 }
 // 0.3 s tone for QA mode (no live speech service in tests).
 function qaTone(){const rate=16000,n=rate*0.3,b=Buffer.alloc(44+n*2);b.write('RIFF',0);b.writeUInt32LE(36+n*2,4);b.write('WAVEfmt ',8);b.writeUInt32LE(16,16);b.writeUInt16LE(1,20);b.writeUInt16LE(1,22);b.writeUInt32LE(rate,24);b.writeUInt32LE(rate*2,28);b.writeUInt16LE(2,32);b.writeUInt16LE(16,34);b.write('data',36);b.writeUInt32LE(n*2,40);for(let i=0;i<n;i++)b.writeInt16LE(Math.round(Math.sin(i/rate*2*Math.PI*440)*3000),44+i*2);return b;}
+// The tip beside the pet (tip.html): shown without taking focus; it goes after 25 seconds, on "Keyinroq" or on "Ko‘rish".
+function showTip(place){
+  if(!tipWin||tipWin.isDestroyed()){
+    tipWin=new BrowserWindow({width:330,height:156,show:false,frame:false,transparent:true,resizable:false,skipTaskbar:true,alwaysOnTop:true,focusable:false,webPreferences:{preload:path.join(__dirname,'tip-preload.cjs'),nodeIntegration:false,contextIsolation:true,sandbox:true,webSecurity:true}});
+    tipWin.webContents.setWindowOpenHandler(()=>({action:'deny'}));tipWin.webContents.on('will-navigate',event=>event.preventDefault());tipWin.loadFile(path.join(__dirname,'tip.html'));
+  }
+  placeTip();
+  const send=()=>{tipWin.webContents.send('tip',{text:place.text});tipWin.showInactive();};
+  if(tipWin.webContents.isLoading())tipWin.webContents.once('did-finish-load',send);else send();
+  clearTimeout(tipWin.hideTimer);tipWin.hideTimer=setTimeout(hideTip,25000);mood('wave');
+}
+// Beside the pet, its middle level with the pet's; at the screen's corner when the pet is hidden.
+function placeTip(){
+  const [w,h]=tipWin.getSize(),shown=pet&&!pet.isDestroyed()&&pet.isVisible();
+  const area=screen.getDisplayNearestPoint(shown?pet.getBounds():screen.getCursorScreenPoint()).workArea;
+  const p=shown?pet.getBounds():{x:area.x+area.width-PET.width-12,y:area.y+area.height-PET.height-12,width:PET.width,height:PET.height};
+  const next=clamp({x:p.x-w+8,y:p.y+Math.round((p.height-h)/2)},w,h);tipWin.setPosition(next.x,next.y);
+}
+function hideTip(){if(tipWin&&!tipWin.isDestroyed())tipWin.hide();}
+// The unread count: the Mac dock and Linux launcher badge, the tray tip; the chat window draws the red circle on Windows.
+function jobsChanged(view){app.setBadgeCount?.(view.unread);tray?.setToolTip(view.unread?`NurimAI — ${view.unread} ta yangi ish imkoniyati`:'NurimAI');if(chat&&!chat.isDestroyed())chat.webContents.send('jobs',view);}
+// Where an update cannot install itself (an unsigned Mac build, a copy not installed with Setup), NurimAI says so at start.
+const newer=(a,b)=>{const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<3;i++)if((x[i]||0)!==(y[i]||0))return (x[i]||0)>(y[i]||0);return false;};
+async function announceUpdate(){
+  if(qa||!app.isPackaged||!updates?.reason||!release.owner||!release.repo)return;
+  try{
+    const page=`https://github.com/${release.owner}/${release.repo}/releases/latest`,response=await fetch(page,{redirect:'manual',signal:AbortSignal.timeout(15000)});
+    const latest=/\/tag\/v?(\d+\.\d+\.\d+)/.exec(response.headers.get('location')||'')?.[1];if(!latest||!newer(latest,app.getVersion()))return;
+    const {response:choice}=await dialog.showMessageBox({type:'info',buttons:['Yuklab olish','Keyinroq'],defaultId:0,cancelId:1,noLink:true,title:'NurimAI',message:`NurimAI ${latest} chiqdi — yangilash kerak`,detail:'Yangi versiyani yuklab, eskisining o‘rniga o‘rnating. Suhbatlar va sozlamalar saqlanib qoladi.'});
+    if(choice===0)shell.openExternal(page);
+  }catch{}
+}
 // Reminders fire while NurimAI runs (it lives in the tray); clicking one opens the Ustoz panel.
 function remind(){
   for(const r of practice.dueReminders()){
@@ -283,6 +319,19 @@ function registerIPC(){
   register('save-settings',value=>{parentLock().check();if(controller)throw new UserError('Javob tugashini kuting.');const old=store.value.keys;const result=store.update(value);for(const p of KEYS)if(old[p]!==store.value.keys[p])router.reset(p);chat.setAlwaysOnTop(store.value.topmost);pet.setAlwaysOnTop(store.value.topmost);updates.setEnabled(store.value.autoUpdate);return result;});
   register('hide',()=>chat.hide());register('toggle',toggle,true);register('quit',()=>app.quit(),true);
   register('copy',text=>{if(typeof text==='string'&&text.length<=100000)clipboard.writeText(text);});
+  // Ish topish: the list, its settings, statuses, map links, an AI-written offer and the Windows badge picture.
+  register('jobs',()=>jobs.view());
+  register('jobs-configure',value=>jobs.configure(value&&typeof value==='object'?value:{}));
+  register('jobs-suggest',async()=>{if(!await jobs.suggest())throw new UserError('Yangi joy qolmadi: radiusni kattalashtiring yoki boshqa turlarni tanlang.');return jobs.view();});
+  register('jobs-read',()=>jobs.readAll());
+  register('jobs-status',(id,status)=>jobs.setStatus(String(id),String(status)));
+  register('jobs-link',(id,kind)=>{const url=jobs.link(String(id),String(kind));if(!qa)shell.openExternal(url);return url;});
+  register('jobs-offer',async id=>{
+    const item=jobs.find(String(id));if(qa)return jobs.saveOffer(item.place.id,'Assalomu alaykum! Bu sinov taklifi. [Ismingiz], [telefon]');
+    const stop=new AbortController(),timer=setTimeout(()=>stop.abort(),90000);
+    try{const reply=await askAI({history:[],question:Jobs.offerPrompt(item.place),signal:stop.signal,sent:[],options:{search:false}});return jobs.saveOffer(item.place.id,reply.text);}finally{clearTimeout(timer);}
+  });
+  register('jobs-badge',picture=>{if(process.platform!=='win32'||!chat||chat.isDestroyed())return false;if(typeof picture==='string'&&picture.startsWith('data:image/png;base64,')&&picture.length<200000)chat.setOverlayIcon(nativeImage.createFromDataURL(picture),'Yangi ish imkoniyatlari');else chat.setOverlayIcon(null,'');return true;});
   // 👍/👎: only the rating goes to the server, never the text (QA runs never send it).
   register('feedback',good=>{if(typeof good!=='boolean')throw new UserError('Baho noto‘g‘ri.');if(!qa&&release.gateway)sendFeedback({url:release.gateway,deviceId:store.value.deviceId,good}).catch(()=>{});return true;});
   register('memory',()=>memory.view());
@@ -317,9 +366,17 @@ if(!app.requestSingleInstanceLock()){app.quit();}else{
     const installed=process.platform!=='win32'||fs.existsSync(path.join(path.dirname(process.execPath),'Uninstall NurimAI.exe'));
     updates=new UpdateController({updater:qa?null:require('electron-updater').autoUpdater,packaged:app.isPackaged&&!qa,installed,platform:process.platform,signedMac:info.macSigned,release,onStatus:state=>{if(chat&&!chat.isDestroyed())chat.webContents.send('update-status',state);}});
     updates.setEnabled(store.value.autoUpdate);registerIPC();createWindows();
+    jobs=new JobFinder({file:path.join(app.getPath('userData'),'jobs.json'),userAgent:`NurimAI/${app.getVersion()} (desktop; ish topish)`,onTip:showTip,onChange:jobsChanged,...(qa?{fetcher:qaJobsFetch}:{})});
+    ipcMain.on('tip-open',event=>{if(event.sender!==tipWin?.webContents)return;hideTip();showChat();chat.webContents.send('open-panel','jobs');});
+    ipcMain.on('tip-close',event=>{if(event.sender===tipWin?.webContents)hideTip();});
+    ipcMain.on('tip-size',(event,height)=>{if(event.sender!==tipWin?.webContents||!(height>0))return;tipWin.setSize(330,Math.max(110,Math.min(280,Math.round(height))));placeTip();});
+    // Each minute: Ish topish's moments, and a downloaded update installed while nobody uses NurimAI (no answer or live talk
+    // under way, the chat not in front, and the computer idle for 2 minutes or NurimAI unused for 30).
+    const quiet=()=>!controller&&!generating&&!(live&&!live.isDestroyed())&&!(chat&&!chat.isDestroyed()&&chat.isVisible()&&chat.isFocused())&&(powerMonitor.getSystemIdleTime()>=120||Date.now()-lastActive>30*60000);
+    jobsTimer=setInterval(()=>{jobs.tick().catch(error=>console.log(`jobs: ${error?.message||error}`));if(!qa)updates.installWhenIdle(quiet);},60000);setTimeout(()=>jobs.tick().catch(()=>{}),20000);setTimeout(announceUpdate,8000);
     startTimer=setTimeout(()=>updates.check(),30000);interval=setInterval(()=>updates.check(),6*60*60*1000);sleepTimer=setInterval(drowse,15000);remindTimer=setInterval(remind,30000);setTimeout(remind,5000);
     if(qa)globalThis.nurimQA={explain:explainSelection,sleep:()=>{sleeping=true;mood('sleep');},remind:()=>{practice.state.reminders.push({id:'qa',text:'Sinov eslatmasi',time:'00:00',repeat:'daily',date:'',last:''});practice.state.reminders.at(-1).time=new Date(Date.now()-60000).toTimeString().slice(0,5);remind();}}; // UI tests drive the shortcut and the sleep timer
   }).catch(error=>{if(qa)console.error(error.stack);else dialog.showErrorBox('NurimAI','Dastur ishga tushmadi. Dasturni qayta o‘rnating.');app.exit(1);});
-  app.on('before-quit',()=>{exiting=true;controller?.abort();try{store?.save();}catch{}clearTimeout(startTimer);clearInterval(interval);clearInterval(sleepTimer);clearInterval(remindTimer);globalShortcut.unregisterAll();tray?.destroy();});
+  app.on('before-quit',()=>{exiting=true;controller?.abort();try{store?.save();}catch{}clearTimeout(startTimer);clearInterval(interval);clearInterval(sleepTimer);clearInterval(remindTimer);clearInterval(jobsTimer);globalShortcut.unregisterAll();tray?.destroy();});
   app.on('window-all-closed',()=>{if(exiting)app.quit();});
 }

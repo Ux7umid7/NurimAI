@@ -8,7 +8,8 @@ contextBridge.exposeInMainWorld('nurim',Object.freeze({
   reset:()=>ipcRenderer.invoke('reset'), settings:()=>ipcRenderer.invoke('settings'), saveSettings:value=>ipcRenderer.invoke('save-settings',value),
   parentUnlock:pin=>ipcRenderer.invoke('parent-unlock',pin), parentLock:()=>ipcRenderer.invoke('parent-lock'), parentSet:(pin,again)=>ipcRenderer.invoke('parent-set',pin,again), parentRemove:()=>ipcRenderer.invoke('parent-remove'),
   hide:()=>ipcRenderer.invoke('hide'), toggle:()=>ipcRenderer.invoke('toggle'), quit:()=>ipcRenderer.invoke('quit'),
-  copy:text=>ipcRenderer.invoke('copy',text), feedback:good=>ipcRenderer.invoke('feedback',good), exportChat:()=>ipcRenderer.invoke('export'),
+  copy:text=>ipcRenderer.invoke('copy',text),
+  jobs:()=>ipcRenderer.invoke('jobs'), jobsConfigure:value=>ipcRenderer.invoke('jobs-configure',value), jobsSuggest:()=>ipcRenderer.invoke('jobs-suggest'), jobsRead:()=>ipcRenderer.invoke('jobs-read'), jobsStatus:(id,status)=>ipcRenderer.invoke('jobs-status',id,status), jobsLink:(id,kind)=>ipcRenderer.invoke('jobs-link',id,kind), jobsOffer:id=>ipcRenderer.invoke('jobs-offer',id), jobsBadge:picture=>ipcRenderer.invoke('jobs-badge',picture), feedback:good=>ipcRenderer.invoke('feedback',good), exportChat:()=>ipcRenderer.invoke('export'),
   docOpen:file=>ipcRenderer.invoke('doc-open',file), docShow:file=>ipcRenderer.invoke('doc-show',file),
   memory:()=>ipcRenderer.invoke('memory'), memorySet:on=>ipcRenderer.invoke('memory-set',on), memoryRemove:index=>ipcRenderer.invoke('memory-remove',index), memoryClear:()=>ipcRenderer.invoke('memory-clear'),
   checkUpdate:()=>ipcRenderer.invoke('check-update'), installUpdate:()=>ipcRenderer.invoke('install-update'),
@@ -23,5 +24,5 @@ contextBridge.exposeInMainWorld('nurim',Object.freeze({
   reminderAdd:value=>ipcRenderer.invoke('reminder-add',value), reminderDelete:id=>ipcRenderer.invoke('reminder-delete',id),
   attachPick:()=>ipcRenderer.invoke('attach-pick'), attachData:(name,data)=>ipcRenderer.invoke('attach-data',name,data),
   attachScreen:()=>ipcRenderer.invoke('attach-screen'), attachRemove:id=>ipcRenderer.invoke('attach-remove',id),
-  onMood:listen('mood'), onExplain:listen('explain'), onUpdate:listen('update-status'), onPanel:listen('open-panel'), onReminder:listen('reminder'), onFilesStep:listen('files-step')
+  onMood:listen('mood'), onJobs:listen('jobs'), onExplain:listen('explain'), onUpdate:listen('update-status'), onPanel:listen('open-panel'), onReminder:listen('reminder'), onFilesStep:listen('files-step')
 }));
