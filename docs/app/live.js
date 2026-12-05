@@ -19,6 +19,40 @@ const POSES = { idle: 'wave', connecting: 'think', listening: 'wave', speaking: 
 const STATUS = { idle: 'Tugmani bosing va gapiring — NurimAI ovozda javob beradi.', connecting: 'Ulanmoqda…', listening: 'Tinglayapman — gapiring 🙂', speaking: 'Gapiryapti… Gapini bo‘lsangiz, to‘xtab tinglaydi.' };
 let call = null;
 const MUTED = 'Mikrofon o‘chiq — NurimAI sizni eshitmaydi.';
+// The first words: NurimAI greets in Uzbek, so the call starts (and stays) in Uzbek. Not after a resumed session.
+const GREETING = 'Suhbat boshlandi. Meni o‘zbek tilida bitta qisqa gap bilan iliq salomlab, nima haqida gaplashmoqchi ekanimni so‘ra.';
+
+// Joy va yo‘l asboblari (lib/world.js): the session asks with a function call ("how long to Chorsu?"), the page runs the
+// tool on this device (OpenStreetMap, Open-Meteo, the Central Bank) and answers with its text. The learner's spot (GPS,
+// asked by the phone or browser) goes only to the map services; the AI gets a short address.
+const World = window.NurimWorld;
+const where = World ? new World.Tools({ locate: whereAmI }) : null;
+function whereAmI({ signal } = {}) {
+  return new Promise((resolve, reject) => {
+    if (!navigator.geolocation) return resolve(null);
+    navigator.geolocation.getCurrentPosition(p => resolve({ lat: p.coords.latitude, lon: p.coords.longitude, accuracy: p.coords.accuracy }),
+      error => error?.code === 1 ? reject(new World.ToolError('Foydalanuvchi joylashuvga ruxsat bermadi. Undan qayerdan yo‘lga chiqishini (tuman, ko‘cha yoki mo‘ljal) so‘ra.')) : resolve(null),
+      { enableHighAccuracy: true, timeout: 12000, maximumAge: 120000 });
+  }).then(point => point || roughSpot(signal));
+}
+// Allowed, but no fix (GPS off, indoors): the city of the internet address, roughly.
+async function roughSpot(signal) {
+  try { const hit = await (await fetch(NurimJobs.IPGEO, { signal })).json(), lat = Number(hit?.latitude), lon = Number(hit?.longitude); if (Number.isFinite(lat) && Number.isFinite(lon)) return { lat, lon, rough: true, city: String(hit.city || '') }; } catch {}
+  throw new World.ToolError('Joylashuvni aniqlab bo‘lmadi (GPS o‘chiq). Foydalanuvchidan qayerdan yo‘lga chiqishini so‘ra.');
+}
+function runTools(c, calls) {
+  for (const fc of Array.isArray(calls) ? calls : []) {
+    const job = new AbortController(); c.jobs.set(fc.id, job);
+    $('status').textContent = `${World ? World.stepText({ ...(fc.args || {}), tool: fc.name }) : '🗺 Xarita bilan ishlanyapti'}…`;
+    (where ? where.run({ name: fc.name, args: fc.args || {} }, job.signal) : Promise.resolve({ text: 'Xato: bu sahifada asboblar yo‘q.' }))
+      .catch(() => ({ text: 'Xato: asbob ishlamadi.' }))
+      .then(result => {
+        if (job.signal.aborted || call !== c || !c.jobs.delete(fc.id)) return;
+        if (c.ws?.readyState === WebSocket.OPEN) c.ws.send(JSON.stringify({ toolResponse: { functionResponses: [{ id: fc.id, name: fc.name, response: { result: String(result.text || '').slice(0, 6000) } }] } }));
+        if (!c.jobs.size && $('live').dataset.state !== 'speaking') setState('listening');
+      });
+  }
+}
 
 if (TELEGRAM) { // the official script: ready/expand and the "open in browser" link
   const script = document.createElement('script'); script.src = 'https://telegram.org/js/telegram-web-app.js';
@@ -84,7 +118,12 @@ function connect(c) {
   };
 }
 function receive(c, m) {
-  if (m.setupComplete) { c.ready = true; c.started = true; c.retried = false; setState(c.sources.size ? 'speaking' : 'listening'); }
+  if (m.setupComplete) {
+    c.ready = true; c.started = true; c.retried = false; setState(c.sources.size ? 'speaking' : 'listening');
+    if (!c.greeted) { c.greeted = true; c.ws.send(JSON.stringify({ clientContent: { turns: [{ role: 'user', parts: [{ text: GREETING }] }], turnComplete: true } })); }
+  }
+  if (m.toolCall?.functionCalls) runTools(c, m.toolCall.functionCalls);
+  if (Array.isArray(m.toolCallCancellation?.ids)) for (const id of m.toolCallCancellation.ids) { c.jobs.get(id)?.abort(); c.jobs.delete(id); }
   if (m.sessionResumptionUpdate?.resumable && m.sessionResumptionUpdate.newHandle) c.handle = m.sessionResumptionUpdate.newHandle;
   if (m.goAway && c.handle) { const old = c.ws; connect(c); try { old.close(); } catch {} return; }
   const content = m.serverContent; if (!content) return;
@@ -99,7 +138,7 @@ function receive(c, m) {
 const said = text => Object.assign(new Error(text), { said: true });
 async function token() {
   let response;
-  try { response = await fetch(CONFIG.gateway + '/live', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(TELEGRAM ? { initData } : { deviceId }) }); }
+  try { response = await fetch(CONFIG.gateway + '/live', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...(TELEGRAM ? { initData } : { deviceId }), tools: Boolean(where) }) }); }
   catch { throw said('Internet yo‘q yoki NurimAI serveri javob bermadi. Qayta urinib ko‘ring.'); }
   if (response.status === 429) throw said('Bugungi bepul jonli suhbatlar tugadi. Ertaga yana urinib ko‘ring yoki savolingizni yozib yuboring.');
   if (response.status === 401) throw said('Telegram orqali kirish tasdiqlanmadi. Botda /gaplash ni qayta bosing.');
@@ -115,7 +154,7 @@ async function start() {
   if (QA) return demo();
   if (!navigator.mediaDevices?.getUserMedia || !window.AudioContext || !window.AudioWorkletNode) return fail('Bu qurilma yoki brauzerda jonli suhbat ishlamaydi. Chrome yoki Safari’ning yangi versiyasida oching.', true);
   // The audio context is made inside the tap, so phones let it play.
-  const ctx = new AudioContext(); const c = call = { ctx, sources: new Set(), playAt: 0, micLevel: 0, ready: false, started: false, muted: false };
+  const ctx = new AudioContext(); const c = call = { ctx, sources: new Set(), jobs: new Map(), playAt: 0, micLevel: 0, ready: false, started: false, muted: false, greeted: false };
   setState('connecting');
   try {
     c.stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
@@ -143,7 +182,7 @@ function tick(c) {
 }
 function stop() {
   const c = call; if (!c) return; call = null;
-  clearInterval(c.timer); try { c.ws?.close(); } catch {} hush(c); c.stream?.getTracks().forEach(t => t.stop()); c.ctx?.close().catch(() => {});
+  clearInterval(c.timer); try { c.ws?.close(); } catch {} hush(c); for (const job of c.jobs?.values() || []) job.abort(); c.stream?.getTracks().forEach(t => t.stop()); c.ctx?.close().catch(() => {});
   close('user'); close('ai'); $('mute').setAttribute('aria-pressed', 'false'); $('mute').textContent = 'Mikrofon';
 }
 function end(text) { stop(); setState('idle', text); }

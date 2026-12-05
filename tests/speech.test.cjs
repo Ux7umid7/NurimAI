@@ -7,6 +7,10 @@ test('TTS request uses the Uzbek-capable model, a warm voice and the key only in
  assert.equal(seen.url,SPEECH.url);assert.equal(seen.o.headers['x-goog-api-key'],'test-key');assert.equal(seen.o.redirect,'manual');assert.equal(JSON.stringify(seen.body).includes('test-key'),false);
  assert.equal(seen.body.model,SPEECH.model);assert.equal(seen.body.input[0].content[0].text,'Salom!');assert.deepEqual(seen.body.response_format,{type:'audio'});assert.equal(audio.mime,'audio/wav');
  assert.deepEqual(speechBody('x').generation_config.speech_config,[{voice:SPEECH.voice}]);
+ // The reading style follows the answer's language: Uzbek sounds for an Uzbek answer, Russian or English for theirs.
+ const style=text=>speechBody(text).input[0].content[0].annotations[0].style;
+ assert.match(style('Kasr — butunning bir qismi.'),/o‘zbek tilida o‘qi/);assert.match(style('Kasr — бутуннинг бир қисми.'),/o‘zbek tilida o‘qi/);
+ assert.match(style('Дробь — это часть целого.'),/по-русски/);assert.match(style('A fraction is a part of a whole, and you can write it as one number over another.'),/in English/);
 });
 test('speech errors are explained and limits are marked; raw PCM becomes WAV',async()=>{
  await assert.rejects(speak({key:'k',text:'x',fetcher:async()=>response({},429)}),e=>e instanceof UserError&&e.code==='limit');

@@ -16,6 +16,8 @@ const MARKET = Object.freeze({ name: 'ExchangeRate-API', url: 'https://open.er-a
 const WEATHER = Object.freeze({ name: 'Open-Meteo', home: 'https://open-meteo.com/' });
 const AGENT = 'NurimAI/0.8 (+https://ux7umid7.github.io/NurimAI/)';
 const MINUTE = 60000;
+// The rate and weather lines are shared with the world tools and the live conversation (shared/world.js).
+const { rateLine, marketLine, weatherLine, forecastUrl } = require('./shared/world.js');
 // Regional centres; the question names one ("Samarqandda ob-havo"), otherwise Toshkent.
 const CITIES = Object.freeze({
   toshkent: [41.3111, 69.2797, 'Toshkent'], samarqand: [39.6542, 66.9597, 'Samarqand'], buxoro: [39.7747, 64.4286, 'Buxoro'],
@@ -62,27 +64,6 @@ const parts = (time, options) => Object.fromEntries(new Intl.DateTimeFormat('en-
 function when(time) { const p = parts(time, { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }); return `${p.day}.${p.month} ${p.hour}:${p.minute}`; }
 function stamp(time) { const p = parts(time, { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }); return `${p.day}.${p.month}.${p.year} ${p.hour}:${p.minute}`; }
 
-const PICK = ['USD', 'EUR', 'RUB', 'KZT', 'CNY', 'GBP', 'TRY'];
-function rateLine(list) {
-  const rows = (Array.isArray(list) ? list : []).filter(r => PICK.includes(r?.Ccy) && /^\d+(\.\d+)?$/.test(String(r.Rate))).sort((a, b) => PICK.indexOf(a.Ccy) - PICK.indexOf(b.Ccy));
-  if (!rows.length) return null;
-  return `Markaziy bankning rasmiy kursi (${String(rows[0].Date).slice(0, 10)} dan): ${rows.map(r => `${r.Nominal || 1} ${r.Ccy} (${String(r.CcyNm_UZ || '').slice(0, 30)}) = ${r.Rate} so‘m${r.Diff ? `, o‘zgarish ${r.Diff}` : ''}`).join('; ')}.`;
-}
-function marketLine(data) {
-  const r = data?.rates; if (data?.result !== 'success' || !(r?.UZS > 0)) return null;
-  const rows = PICK.filter(c => c === 'USD' || r[c] > 0).map(c => `1 ${c} ≈ ${(r.UZS / (c === 'USD' ? 1 : r[c])).toFixed(2)} so‘m`);
-  const date = Number.isFinite(data.time_last_update_unix) ? stamp(data.time_last_update_unix * 1000).slice(0, 10) : 'sana yo‘q';
-  return `Markaziy bank sayti hozir ochilmadi. Xalqaro bozor kursi (ExchangeRate-API, ${date} holati; rasmiy kurs emas, biroz farq qilishi mumkin): ${rows.join('; ')}.`;
-}
-const dmy = s => /^\d{4}-\d{2}-\d{2}/.test(s) ? `${s.slice(8, 10)}.${s.slice(5, 7)}.${s.slice(0, 4)}${s.slice(10).replace('T', ' ')}` : s;
-function sky(code) { const c = Number(code); return c === 0 ? 'ochiq osmon' : c <= 2 ? 'qisman bulutli' : c === 3 ? 'bulutli' : c <= 48 ? 'tuman' : c <= 57 ? 'mayda yomg‘ir' : c <= 67 ? 'yomg‘ir' : c <= 77 ? 'qor' : c <= 82 ? 'jala' : c <= 86 ? 'qor yog‘ishi' : 'momaqaldiroq'; }
-function weatherLine(data, city) {
-  const now = data?.current, day = data?.daily;
-  if (!now || !Array.isArray(day?.time)) return null;
-  const days = day.time.slice(0, 3).map((date, i) => `${['bugun', 'ertaga', 'indinga'][i]} (${dmy(String(date))}): ${Math.round(day.temperature_2m_min[i])}…${Math.round(day.temperature_2m_max[i])}°C, ${sky(day.weather_code[i])}${day.precipitation_probability_max?.[i] != null ? `, yog‘ingarchilik ehtimoli ${day.precipitation_probability_max[i]}%` : ''}`);
-  return `Ob-havo, ${city} (Open-Meteo, ${dmy(String(now.time))}): hozir ${Math.round(now.temperature_2m)}°C (his qilinishi ${Math.round(now.apparent_temperature)}°C), ${sky(now.weather_code)}, shamol ${Math.round(now.wind_speed_10m)} km/soat. ${days.join('; ')}.`;
-}
-
 // A source that failed is left alone for an hour: cbu.uz never answers the gateway, and each try would cost a 7-second wait.
 async function load(url, read, ttl, { fetcher, signal, now, cache }) {
   const hit = cache.get(url); if (hit && now() - hit.at < (hit.value ? ttl : 60 * MINUTE)) return hit.value;
@@ -105,7 +86,7 @@ async function fresh(question, { fetcher = (...args) => fetch(...args), signal =
   const json = text => { try { return JSON.parse(text); } catch { return null; } };
   const [rateText, weatherText, feeds] = await Promise.all([
     rates ? get(RATES.url, text => rateLine(json(text)), 30 * MINUTE).then(line => line ? { line, source: RATES } : get(MARKET.url, text => marketLine(json(text)), 60 * MINUTE).then(line => line && { line, source: MARKET })) : null,
-    weather ? get(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Asia%2FTashkent&forecast_days=3`, text => weatherLine(json(text), city), 15 * MINUTE) : null,
+    weather ? get(forecastUrl(lat, lon, 'Asia/Tashkent'), text => weatherLine(json(text), city), 15 * MINUTE) : null,
     news ? Promise.all(FEEDS.map(feed => get(feed.url, xml => feedItems(xml, feed), 10 * MINUTE))) : [],
   ]);
   signal.throwIfAborted();

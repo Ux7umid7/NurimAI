@@ -2,10 +2,11 @@
 // with the same router, persona and free-tier keys as the apps. Text, photos of problems, PDFs and voice messages are understood.
 import mathModule from '../src/shared/math-text.js';
 const { plainMath } = mathModule;
+import promptModule from '../src/shared/prompt.js'; // the voice question is the apps' own (Uzbek first, answers in uz/ru/en only)
 
 export const SITE = 'https://ux7umid7.github.io/NurimAI/';
-export const VOICE_QUESTION = 'Bu ovozli xabar. Uni diqqat bilan tingla. Birinchi qatorda eshitganingni so‘zma-so‘z «Savolingiz: …» deb yoz, keyingi qatordan javob ber. Ovoz eshitilmasa yoki tushunarsiz bo‘lsa, shuni ayt.';
-const HEARD = /^\s*\**\s*Savolingiz\s*:?\s*\**\s*[«"]?(.+?)[»"]?\s*\**\s*$/i;
+export const { VOICE_QUESTION } = promptModule;
+const { HEARD } = promptModule;
 export const TEXTS = Object.freeze({
   description: 'Salom! Men NurimAI — o‘zbekcha gapiradigan AI ustoz. Savolingizni yozing, masalani rasmga olib yuboring yoki ovozli xabar qoldiring: mavzuni oddiy tilda, qadamma-qadam tushuntirib beraman. Bepul.',
   short: 'O‘zbekcha AI ustoz: savol, rasm va ovozli xabarga javob beradi.',

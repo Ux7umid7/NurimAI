@@ -95,6 +95,14 @@ test('reminders can be added, fire as a note in chat and open the Ustoz panel',a
  await page.locator('#reminders li').filter({hasText:'Kitob'}).locator('button').click();await expect(page.locator('#reminders li')).toHaveCount(0);await page.locator('#close-ustoz').click();
  await app.evaluate(()=>globalThis.nurimQA.remind());await expect(page.locator('#notice')).toContainText('⏰ Sinov eslatmasi');
 });
+test('a road question runs the map tool on this computer, and the location yes is kept in Settings',async()=>{
+ await page.locator('#new').click();await page.locator('#settings').click();await expect(page.locator('#use-location')).not.toBeChecked();await page.locator('#close-settings').click();
+ await page.locator('#question').fill('Chorsu bozoriga qancha vaqtda boraman?');await page.locator('#send').click();
+ await expect(page.locator('.bubble.assistant').last()).toContainText('Chorsu bozorigacha mashinada taxminan 11–14 daqiqa');
+ const tool=await app.evaluate(()=>globalThis.nurimQA.tool()); // the real tool ran (QA map services): a road from the learner's spot, named by its address
+ expect(tool).toMatch(/^Yo‘l: siz turgan joy — Sinov mahallasi, Toshkent → «Chorsu bozori, Sinov ko‘chasi, Toshkent»\./);expect(tool).toMatch(/🚗 Mashinada \(taksida\): 6,3 km yo‘l/);expect(tool).not.toMatch(/41\.28|69\.20/);
+ await page.locator('#settings').click();await expect(page.locator('#use-location')).toBeChecked();await page.locator('#close-settings').click();
+});
 test('a voice question shows what was heard, the answer can be read aloud and stopped',async()=>{
  await page.locator('#new').click();
  await page.evaluate(()=>askVoice(encodeWav(new Float32Array(16000).map((_,i)=>Math.sin(i/10)*0.2),16000),1.2));

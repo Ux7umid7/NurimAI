@@ -2,6 +2,7 @@ const { fresh } = require('./web.cjs');
 const { withMemory, splitMemory } = require('./shared/memory.js');
 const P = require('./shared/prompt.js'); // the instruction and Gemini's request format, shared with the phone app
 const G = require('./shared/guard.js');
+const World = require('./shared/world.js'); // the clock for time and date questions (and the map tools the apps run)
 const Platform = require('./shared/platform.js'); // Ustozim Nurim platformasi: ready, off until PLATFORM.enabled (PLATFORM.md)
 // A chat answer about a topic the platform teaches gets its course link (never while the link is off, nor in plans or games).
 const withCourse = (text, question, options = {}) => { const course = options.polish === false || options.long ? null : Platform.courseFor(question); return course ? `${text}
@@ -166,6 +167,9 @@ class Router {
     question = guard.text;
     files = files.map(f => f.kind === 'text' ? { ...f, text: G.untrusted(f.text).text } : f);
     if (files.some(f => f.kind === 'text' && f.text.startsWith(G.UNTRUSTED_NOTE))) step('guard', { untrusted: true });
+    // Soat: the AI does not know today's date. A time or date question gets NurimAI's clock (and is never cached: files).
+    const clock = options.clock === false ? null : World.timeFacts(question, this.now());
+    if (clock) files = [...files, clock];
     // Fresh facts go with the question as a text attachment, so every provider (not only Gemini) can use them.
     // options.search: true/false overrides the guess; a string is what to look up when the question itself is an instruction.
     const search = options.search ?? needsSearch(question);
@@ -231,8 +235,11 @@ class Router {
 }
 // Text to speech (Gemini TTS, Interactions API): one request returns a 24 kHz mono WAV. Uzbek is supported by the 3.8 TTS models.
 const SPEECH = Object.freeze({ model: 'gemini-3.8-flash-lite-tts', voice: 'Sulafat', url: 'https://generativelanguage.googleapis.com/v1beta/interactions', maxChars: 1200 });
+// The reading style follows the answer's language, so an Uzbek answer is read with Uzbek sounds, not Turkish or Russian ones.
+const SPEECH_STYLE = Object.freeze({ uz: 'o‘zbek tilida o‘qi: iliq, mehribon va xotirjam; tiniq, tabiiy o‘zbekcha talaffuz (o‘, g‘, q, x, h tovushlari aniq)', ru: 'читай по-русски: тепло, спокойно, с естественным русским произношением', en: 'read in English: warm, calm and clear, with natural pronunciation' });
 function speechBody(text) {
-  return { model: SPEECH.model, input: [{ type: 'user_input', content: [{ type: 'text', text, annotations: [{ type: 'speech_metadata', style: 'iliq, mehribon va xotirjam; tabiiy o‘zbekcha talaffuz' }] }] }], response_format: { type: 'audio' }, generation_config: { speech_config: [{ voice: SPEECH.voice }] } };
+  const style = SPEECH_STYLE[P.replyLanguage(text) || 'uz'];
+  return { model: SPEECH.model, input: [{ type: 'user_input', content: [{ type: 'text', text, annotations: [{ type: 'speech_metadata', style }] }] }], response_format: { type: 'audio' }, generation_config: { speech_config: [{ voice: SPEECH.voice }] } };
 }
 // Raw 16-bit PCM (audio/L16;rate=24000) gets a WAV header so any player can open it.
 function toWav({ mime, data }) {
@@ -256,4 +263,4 @@ async function speak({ key, text, signal, fetcher = (...args) => fetch(...args) 
   let data; try { if (raw.length > 12 * 1024 * 1024) throw new Error(); data = JSON.parse(raw); } catch { throw new UserError('Ovozli javob o‘qilmadi.', 'speech'); }
   try { return speechAudio(data); } catch { throw new UserError('Ovozli javob o‘qilmadi.', 'speech'); }
 }
-module.exports = { Router, UserError, RouteError, MODELS, ORDER, PAID, URLS, INSTRUCTION, ready, conversation, body, parse, retryDelay, needsSearch, withSources, difficulty, ordered, answerKey, normalize, memoryAnswers, traceLine, SPEECH, speechBody, speechAudio, speak };
+module.exports = { Router, UserError, RouteError, MODELS, ORDER, PAID, URLS, INSTRUCTION, ready, conversation, body, parse, retryDelay, needsSearch, withSources, difficulty, ordered, answerKey, normalize, memoryAnswers, traceLine, SPEECH, SPEECH_STYLE, speechBody, speechAudio, speak };

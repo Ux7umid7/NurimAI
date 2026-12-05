@@ -119,7 +119,7 @@ async function liveRoute(request,env){
   let who=data.deviceId;if(data.initData){const user=await telegramUser(data.initData,env.TELEGRAM_TOKEN);if(!user)return json({error:'Telegram sign-in failed'},401);who=`tg:${user.id}`;}
   const day=Math.floor(Date.now()/86400000);
   const identities={ip:await hash(`${env.RATE_SALT}:${day}:${ip}`),device:await hash(`${env.RATE_SALT}:${day}:${who}`)};
-  try{return await env.BUDGET.get(env.BUDGET.idFromName('global')).fetch(new Request('https://internal/live',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({identities})}));}catch{return json({error:'Service unavailable'},503);}
+  try{return await env.BUDGET.get(env.BUDGET.idFromName('global')).fetch(new Request('https://internal/live',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({identities,data:{tools:data.tools===true}})}));}catch{return json({error:'Service unavailable'},503);}
 }
 // Telegram bot: GET /telegram/setup points the bot (TELEGRAM_TOKEN secret) at this worker; POST /telegram receives its updates.
 // The webhook answers Telegram at once; the Durable Object replies in the chat when the answer is ready.
@@ -158,7 +158,7 @@ export class AiGateway {
     const {data,identities}=await request.json();
     if(new URL(request.url).pathname==='/speak')return this.speech(data,identities);
     if(new URL(request.url).pathname==='/feedback')return this.feedback(data,identities);
-    if(new URL(request.url).pathname==='/live')return this.live(identities);
+    if(new URL(request.url).pathname==='/live')return this.live(identities,data?.tools===true);
     const limits=limitsFor(this.env).budget;
     const result=await this.state.storage.transaction(async tx=>{const next=budget(await tx.get('budget'),Date.now(),identities.ip,identities.device,limits);if(next.allowed)await tx.put('budget',next.data);return next;});
     if(!result.allowed){await this.rejectedNote('budget');return json({error:'Free limit reached'},429,{'Retry-After':String(result.retry)});}
@@ -321,12 +321,12 @@ export class AiGateway {
     catch(error){console.log(`telegram voice failed: ${String(error?.message||error?.name||'Error').slice(0,120)}`);}
   }
   // Live calls (up to 15 minutes each) have their own daily budget: a few per person, a cap for everyone.
-  async live(identities){
+  async live(identities,tools=false){ // tools: the page runs the map tools, so the session may call them
     if(!this.env.GEMINI_API_KEY||this.env.GEMINI_FREE_TIER!=='true')return json({error:'Live not configured'},503);
     const limits=limitsFor(this.env).live;
     const result=await this.state.storage.transaction(async tx=>{const next=budget(await tx.get('live'),Date.now(),identities.ip,identities.device,limits);if(next.allowed)await tx.put('live',next.data);return next;});
     if(!result.allowed)return json({error:'Free limit reached'},429,{'Retry-After':String(result.retry)});
-    try{return json(await createLiveToken({key:this.env.GEMINI_API_KEY,fetcher:(u,o)=>this.metered(u,o),signal:AbortSignal.timeout(15000)}));}
+    try{return json(await createLiveToken({key:this.env.GEMINI_API_KEY,fetcher:(u,o)=>this.metered(u,o),signal:AbortSignal.timeout(15000),tools}));}
     catch(error){console.log(`live token failed: ${error?.status||error?.name||'Error'}`);return json({error:error?.status===429?'Free limit reached':'Live unavailable'},error?.status===429?429:503);}
   }
   // Voice answers have their own daily budget, so listening never eats the chat limit.

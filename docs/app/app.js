@@ -163,8 +163,10 @@ async function askOwn(key, question, turns, sentFiles, long, signal) {
   return reply;
 }
 // remember: a chat question (memory goes with it, new facts come back); quizzes, cards and documents do not use memory.
-async function askAI(question, { extra = [], signal, voice = false, withHistory = true, withFiles = true, long = false, remember = false } = {}) {
-  const sentFiles = [...(withFiles ? forRequest(files) : []), ...extra], mem = memory.get(), facts = remember && mem.enabled ? mem.facts.map(f => f.text) : null;
+// turns and sent: a step of the map tools (worldWork) sends its own conversation and files.
+async function askAI(question, { extra = [], signal, voice = false, withHistory = true, withFiles = true, long = false, remember = false, turns = null, sent = null } = {}) {
+  const sentFiles = sent || [...(withFiles ? forRequest(files) : []), ...extra], mem = memory.get(), facts = remember && mem.enabled ? mem.facts.map(f => f.text) : null;
+  const past = turns || (withHistory ? recent() : []);
   if (QA) { await new Promise(r => setTimeout(r, 200)); if (question.endsWith('/qa-xato')) throw new UserError('Sinov xatosi.'); const n = sentFiles.length - extra.length, noted = facts && question.includes('/qa-xotira') ? ['Ismi Sinov', '8-sinfda o‘qiydi'] : []; keepFacts(noted); return { text: noted.length ? 'Tanishganimdan xursandman!' : `${voice ? 'Savolingiz: Kasr nima?\n' : ''}Bu avtomatik sinov uchun tayyor javob. Jonli AI emas.${n ? ` Biriktirilgan fayllar: ${n}.` : ''}`, incomplete: false, remembered: noted }; }
   // O'z kaliti bo'lsa, avval Google'ga to'g'ridan-to'g'ri; yangilik, kurs va ob-havo savollari server orqali (u internetdan o'qiydi).
   // Kalit ishlamasa (limit, noto'g'ri kalit, tarmoq), savol yo'qolmaydi: bepul server javob beradi.
@@ -175,12 +177,13 @@ async function askAI(question, { extra = [], signal, voice = false, withHistory 
     if (guard.blocked) return { text: NurimGuard.BLOCKED_REPLY, incomplete: false, remembered: [] };
     try {
       const asked = NurimPrompt.withLanguage(NurimGuard.forAI({ crisis: guard.crisis, text: facts ? NurimMemory.withMemory(guard.text, facts) : guard.text }), guard.text);
-      const reply = await askOwn(key, asked, withHistory ? recent() : [], sentFiles.map(f => f.kind === 'text' ? { ...f, text: NurimGuard.untrusted(f.text).text } : f), long, signal);
+      const clock = NurimWorld.timeFacts(guard.text); // the AI does not know today's date: a time or date question gets the clock
+      const reply = await askOwn(key, asked, past, [...sentFiles.map(f => f.kind === 'text' ? { ...f, text: NurimGuard.untrusted(f.text).text } : f), ...(clock ? [clock] : [])], long, signal);
       const noted = facts ? NurimMemory.splitMemory(reply.text) : { text: reply.text, facts: [] }; keepFacts(noted.facts);
       return { text: NurimGuard.reply(long ? noted.text.trim() : NurimPrompt.polish(noted.text, guard.text), guard), incomplete: reply.incomplete, remembered: noted.facts }; // tiniq javob, as on the server
     } catch (e) { if (signal?.aborted) throw e; }
   }
-  const r = await gateway('/chat', { deviceId, history: withHistory ? recent() : [], question, ...(sentFiles.length ? { files: sentFiles } : {}), ...(long ? { long: true } : {}), ...(remember && !sentFiles.length ? { cache: true } : {}), ...(facts ? { memory: facts } : {}) }, signal, sentFiles.length || long ? 120000 : 90000); // long: a referat/presentation plan
+  const r = await gateway('/chat', { deviceId, history: past, question, ...(sentFiles.length ? { files: sentFiles } : {}), ...(long ? { long: true } : {}), ...(remember && !sentFiles.length ? { cache: true } : {}), ...(facts ? { memory: facts } : {}) }, signal, sentFiles.length || long ? 120000 : 90000); // long: a referat/presentation plan
   if (!r.ok) throw new UserError({ 429: 'Bugungi bepul limit tugadi. Ertaga yana yozing.', 413: 'Fayllar juda katta. Keraksizini olib tashlang.', 422: sentFiles.length ? 'AI bu fayl yoki savolni qabul qilmadi. Faylni olib tashlab ko‘ring.' : 'AI bu savolni qabul qilmadi. Matnni qisqartiring yoki yangi suhbat boshlang.', 400: voice ? 'Ovozli savolni server hali qabul qilmayapti. Savolni yozib yuboring.' : 'So‘rov noto‘g‘ri. Ilovani yangilang.', 403: 'Server bu ilovani tanimadi. Ilovani yangilang.' }[r.status] || 'AI serveri hozir javob bera olmadi. Keyinroq urinib ko‘ring.');
   if (typeof r.data.text !== 'string' || !r.data.text.trim()) throw new UserError('Server javobi o‘qilmadi.');
   const noted = facts && Array.isArray(r.data.facts) ? r.data.facts.filter(f => typeof f === 'string').slice(0, 15) : []; keepFacts(noted);
@@ -188,8 +191,44 @@ async function askAI(question, { extra = [], signal, voice = false, withHistory 
 }
 
 // --- Suhbat ---
-const VOICE_QUESTION = 'Bu ovozli xabar. Uni diqqat bilan tingla. Birinchi qatorda eshitganingni so‘zma-so‘z «Savolingiz: …» deb yoz, keyingi qatordan javob ber. Ovoz eshitilmasa yoki tushunarsiz bo‘lsa, shuni ayt.';
-const HEARD = /^\s*\**\s*Savolingiz\s*:?\s*\**\s*[«"]?(.+?)[»"]?\s*\**\s*$/i;
+const { VOICE_QUESTION, HEARD } = NurimPrompt; // "Savolingiz: …" first, then the answer in the language spoken (o'zbek, rus, ingliz)
+// --- Joy va yo'l (lib/world.js): "Chorsuga qancha vaqtda boraman?", "eng yaqin dorixona" — AI asbob so'raydi, telefon uni o'zi
+// bajaradi (OpenStreetMap yo'llari va joylari, Open-Meteo, Markaziy bank). Joylashuv: telefon yoki brauzer ruxsati bilan GPS;
+// u faqat xarita xizmatlariga boradi, AI'ga esa qisqa manzil (tuman, shahar). Ovozli savolga ham asboblar beriladi.
+const worldTools = new NurimWorld.Tools({ locate: whereAmI, ...(QA ? { fetcher: qaWorldFetch, gap: 0 } : {}) });
+function whereAmI({ signal } = {}) {
+  if (QA) return Promise.resolve({ lat: 41.2856, lon: 69.2035, accuracy: 30 });
+  return new Promise((resolve, reject) => {
+    if (!navigator.geolocation) return resolve(null);
+    navigator.geolocation.getCurrentPosition(p => resolve({ lat: p.coords.latitude, lon: p.coords.longitude, accuracy: p.coords.accuracy }),
+      error => error?.code === 1 ? reject(new NurimWorld.ToolError('Foydalanuvchi joylashuvga ruxsat bermadi. Undan qayerdan yo‘lga chiqishini (tuman, ko‘cha yoki mo‘ljal) so‘ra.')) : resolve(null),
+      { enableHighAccuracy: true, timeout: 12000, maximumAge: 120000 });
+  }).then(async point => {
+    if (point) return point; // allowed, but no fix (GPS off, indoors): the city of the internet address, roughly
+    try { const hit = await (await fetch(NurimJobs.IPGEO, { signal })).json(), lat = Number(hit?.latitude), lon = Number(hit?.longitude); if (Number.isFinite(lat) && Number.isFinite(lon)) return { lat, lon, rough: true, city: String(hit.city || '') }; } catch {}
+    throw new NurimWorld.ToolError('Joylashuvni aniqlab bo‘lmadi (GPS o‘chiq). Foydalanuvchidan qayerdan yo‘lga chiqishini so‘ra.');
+  });
+}
+// QA runs never go online: a road of 6,3 km and a found "Chorsu bozori".
+async function qaWorldFetch(url) {
+  const json = data => new Response(JSON.stringify(data), { headers: { 'Content-Type': 'application/json' } });
+  if (url.includes('/route/v1/')) return json({ code: 'Ok', routes: [{ distance: 6300, duration: 540 }] });
+  if (url.includes('/table/v1/')) return json({ code: 'Ok', distances: [[0, 80, 150, 260]], durations: [[0, 60, 110, 190]] });
+  if (url.includes('/reverse')) return json({ address: { suburb: 'Sinov mahallasi', city: 'Toshkent' } });
+  if (url.includes('nominatim')) return json([{ lat: '41.3265', lon: '69.2357', name: 'Chorsu bozori', importance: 0.6, address: { road: 'Sinov ko‘chasi', city: 'Toshkent' }, extratags: {} }]);
+  return json({ elements: [] });
+}
+const WORLD_QA = ['<nurim-tool>{"tool":"route","to":"Chorsu bozori, Toshkent"}</nurim-tool>', 'Chorsu bozorigacha mashinada taxminan 11–14 daqiqa (6,3 km). Bu avtomatik sinov uchun tayyor javob.'];
+let qaTool = ''; // QA: the last tool result, for the UI tests
+async function worldWork(question, { voice = false, extra = [], signal, note = '' }) {
+  let qaStep = 0; const noted = [];
+  // QA: a typed road question takes the scripted tool step; a voice question is the usual "Kasr nima?" answer.
+  const askStep = ({ question: q, history: h, files: f, first }) => (QA ? new Promise(r => setTimeout(() => r({ text: voice ? 'Savolingiz: Kasr nima?\nBu avtomatik sinov uchun tayyor javob. Jonli AI emas.' : WORLD_QA[qaStep++] || 'Tayyor.', incomplete: false }), 150))
+    : askAI(q, { turns: h, sent: f, signal, voice: first && voice, remember: first })).then(r => { noted.push(...(r.remembered || [])); return r; });
+  const run = async call => { const result = await worldTools.run(call, signal); if (QA) qaTool = result.text; return result; };
+  const reply = await NurimWorld.work({ question, history: recent(), files: [...forRequest(files), ...extra], askStep, run, onStep: text => { $('status').textContent = text; }, signal, voice, note });
+  return { ...reply, remembered: noted };
+}
 async function converse(question, { display = question, voice = false, extra = [] }) {
   if (controller || generating) throw new UserError('Avvalgi javobni kuting.');
   controller = new AbortController(); const fresh = files.filter(f => !shownFiles.has(f.id)); fresh.forEach(f => shownFiles.add(f.id));
@@ -202,9 +241,11 @@ async function converse(question, { display = question, voice = false, extra = [
     finally { controller = null; }
   }
   try {
-    const reply = await askAI(practice.state.teacher ? `${question}\n\n(${NurimPractice.TEACHER})` : question, { extra, signal: controller.signal, voice, remember: true });
+    const taught = practice.state.teacher ? `${question}\n\n(${NurimPractice.TEACHER})` : question; // Ustoz rejimi: a hidden instruction for the AI only
+    const reply = voice || NurimWorld.needsTools(question) ? await worldWork(taught, { voice, extra, signal: controller.signal, note: voice ? '' : NurimPrompt.languageNote(question) }) : await askAI(taught, { extra, signal: controller.signal, voice, remember: true });
     let text = reply.text, transcript = '';
-    if (voice) { const lines = text.split('\n'); const heard = HEARD.exec(lines[0] || ''); if (heard) { transcript = heard[1].trim().slice(0, 600); text = lines.slice(1).join('\n').trim() || text; asked.text = `🎤 ${transcript}`; } }
+    // A voice answer starts with what was heard; after a map tool it is in the first step's text (reply.first).
+    if (voice) { const heard = HEARD.exec(String(reply.first ?? text).split('\n')[0] || ''); if (heard) { transcript = heard[1].trim().slice(0, 600); asked.text = `🎤 ${transcript}`; } const lines = text.split('\n'); if (HEARD.test(lines[0] || '')) text = lines.slice(1).join('\n').trim() || text; }
     history.push({ role: 'user', text: transcript || display }, { role: 'assistant', text }); history = history.slice(-24); visible.push({ role: 'assistant', text }); mood('happy'); remember();
     return { ...reply, text, transcript };
   } catch (e) { visible.push({ role: 'assistant', text: 'Javob olinmadi. Savolni qayta yuborishingiz mumkin.', error: true }); mood(e?.name === 'AbortError' ? 'idle' : 'sad'); remember(); throw e; }

@@ -6,6 +6,8 @@ const {prepare,checkFits,forRequest,forView,LIMITS,PICKER_EXTENSIONS} = require(
 const {Chats} = require('./chats.cjs');const {grabSelection} = require('./selection.cjs');const practiceModule = require('./practice.cjs');const {Practice} = practiceModule;
 const Docs = require('./shared/office-write.js'); // referats (.docx) and presentations (.pptx) made from the AI's plan
 const {Memory} = require('./memory-store.cjs');let memory; // what the user told about themself, kept for later questions
+const Prompt = require('./shared/prompt.js'); // the voice question and the language notes, shared with the phone app and the bot
+const World = require('./shared/world.js'); // joy va yo‘l asboblari: roads, nearby places, the weather, the time and the rates
 const qa = process.argv.includes('--qa');const root = path.join(__dirname,'..');
 app.setName('NurimAI');
 // Windows groups taskbar buttons (and finds their icon) by this id. A copy run from source (UI tests, development) is electron.exe
@@ -29,6 +31,13 @@ const qaJobsFetch=async(url,init)=>{
   if(url.includes('nominatim'))return Response.json([{display_name:'Sinov ko‘chasi, Toshkent, O‘zbekiston',lat:'41.3',lon:'69.2'}]);
   const box=/bbox:(-?[\d.]+),(-?[\d.]+),(-?[\d.]+),(-?[\d.]+)/.exec(decodeURIComponent(String(init?.body||'')))||[0,41.2995,69.1995,41.3005,69.2005].map(String),lat=(Number(box[1])+Number(box[3]))/2,lon=(Number(box[2])+Number(box[4]))/2,id=Math.round(Math.abs(lat*lon*1000))%100000*10;
   return Response.json({elements:[{type:'node',id:id+1,lat:lat+0.0005,lon,tags:{name:'Sinov sartaroshxonasi',shop:'hairdresser',phone:'+998 00 000 00 00'}},{type:'node',id:id+2,lat:lat+0.001,lon:lon+0.001,tags:{name:'Sinov kafe',amenity:'cafe'}},{type:'node',id:id+3,lat:lat+0.002,lon,tags:{name:'Saytli do‘kon',shop:'clothes',website:'https://example.uz'}}]});
+};
+// The map tools in QA: a road of 6,3 km, three places around and a found "Chorsu bozori" (the rest as for Ish topish).
+const qaWorldFetch=async(url,init)=>{
+  if(url.includes('/route/v1/'))return Response.json({code:'Ok',routes:[{distance:6300,duration:540}]});
+  if(url.includes('/table/v1/'))return Response.json({code:'Ok',distances:[[0,80,150,260]],durations:[[0,60,110,190]]});
+  if(url.includes('nominatim')&&url.includes('/search'))return Response.json([{lat:'41.3265',lon:'69.2357',name:'Chorsu bozori',importance:0.6,category:'amenity',type:'marketplace',address:{road:'Sinov ko‘chasi',city:'Toshkent'},extratags:{opening_hours:'Mo-Su 06:00-19:00'}}]);
+  return qaJobsFetch(url,init);
 };
 // Ota-ona nazorati (parent-lock.cjs): with a PIN set, Settings, API keys and the AI's folders change only after the PIN.
 const {ParentLock} = require('./parent-lock.cjs');let parent;const parentLock=()=>parent||(parent=new ParentLock({file:path.join(app.getPath('userData'),'parent-lock.json')}));
@@ -80,7 +89,9 @@ const LIVE_URL='https://ux7umid7.github.io/NurimAI/app/live.html?from=desktop';
 const onLivePage=contents=>contents===live?.webContents&&contents.getURL().startsWith(LIVE_URL.split('?')[0]);
 const micAllowed=(contents,permission,types)=>permission==='media'&&(contents===chat?.webContents||onLivePage(contents))&&types.length>0&&types.every(t=>t==='audio');
 // Ish topish's "📍 Joylashuvimni aniqlash": location for the chat window only, after the learner allowed it (jobs.json keeps the yes).
-const geoAllowed=(contents,permission)=>permission==='geolocation'&&contents===chat?.webContents&&Boolean(jobs?.state.settings.geo);
+const geoAllowed=(contents,permission)=>permission==='geolocation'&&((contents===chat?.webContents&&Boolean(jobs?.state.settings.geo||store?.value.location))||(onLivePage(contents)&&Boolean(store?.value.location)));
+// The live page asks for the spot when the learner asks for a road or a place: NurimAI's own yes first (Settings keeps it).
+const askGeo=(contents,permission)=>permission==='geolocation'&&onLivePage(contents)&&!store?.value.location;
 // The live conversation (Gemini Live) runs on the phone app's page, which the server allows; the window stays on that page.
 function openLive(){
   if(live&&!live.isDestroyed()){live.show();live.focus();return;}
@@ -91,7 +102,10 @@ function openLive(){
 }
 function lockWindow(window,file){
   window.webContents.setWindowOpenHandler(()=>({action:'deny'}));window.webContents.on('will-navigate',event=>event.preventDefault());
-  window.webContents.session.setPermissionRequestHandler((contents,permission,callback,details)=>callback(micAllowed(contents,permission,details?.mediaTypes||[])||geoAllowed(contents,permission)));
+  window.webContents.session.setPermissionRequestHandler((contents,permission,callback,details)=>{
+    if(askGeo(contents,permission))return askLocation(live).then(callback,()=>callback(false));
+    callback(micAllowed(contents,permission,details?.mediaTypes||[])||geoAllowed(contents,permission));
+  });
   window.webContents.session.setPermissionCheckHandler((contents,permission,_origin,details)=>micAllowed(contents,permission,details?.mediaType?[details.mediaType]:[])||geoAllowed(contents,permission));window.loadFile(path.join(__dirname,file));
 }
 function createWindows(){
@@ -128,8 +142,7 @@ async function explainSelection(qaText){
     chat.webContents.send('explain',{...result,errors:[...result.errors,...notes],question:result.errors.length?'':question});
   }finally{explaining=false;}
 }
-const VOICE_QUESTION='Bu ovozli xabar. Uni diqqat bilan tingla. Birinchi qatorda eshitganingni so‘zma-so‘z «Savolingiz: …» deb yoz, keyingi qatordan javob ber. Ovoz eshitilmasa yoki tushunarsiz bo‘lsa, shuni ayt.';
-const HEARD=/^\s*\**\s*Savolingiz\s*:?\s*\**\s*[«"]?(.+?)[»"]?\s*\**\s*$/i;
+const {VOICE_QUESTION,HEARD}=Prompt; // "Savolingiz: …" first, then the answer in the language spoken (Uzbek, Russian or English)
 // Memory (src/memory-store.cjs): remembered facts go with each chat question (not with referat/presentation plans); new ones
 // the AI noted come back as reply.facts, are kept, and are shown under the answer as `remembered`.
 async function ask(question,extraFiles=[],signal,voice=false,long=false,cache=false){
@@ -186,6 +199,41 @@ async function fileWork(question,signal){
 
 📄 Hujjatlar: ${found.sources.join(' · ')}`}:reply);
 }
+// Joy va yo‘l (shared/world.js): "Chorsu bozoriga qancha vaqtda boraman?", "eng yaqin dorixona qayerda?" — the AI asks for a
+// tool, NurimAI runs it here on OpenStreetMap's roads and places and gives the AI the result. The learner's spot: Windows
+// location in the chat window after NurimAI's own yes (Settings keeps it); without a fix, the rough city of the internet
+// address. The AI gets a short address, never the coordinates. Voice questions get the tools too (the question is heard first).
+let world,asking=null,qaTool=''; // qaTool: the last tool result in a QA run, for the UI tests
+const worldTools=()=>world||(world=new World.Tools({agent:`NurimAI/${app.getVersion()} (desktop; https://ux7umid7.github.io/NurimAI/)`,locate:locateMe,...(qa?{fetcher:qaWorldFetch,gap:0}:{})}));
+function askLocation(parent=chat){
+  return asking||(asking=(async()=>{
+    try{
+      const window=parent&&!parent.isDestroyed()?parent:chat;if(window===chat&&!chat.isVisible())chat.show();
+      const answer=qa?0:(await dialog.showMessageBox(window,{type:'question',buttons:['Ruxsat beraman','Yo‘q'],defaultId:0,cancelId:1,noLink:true,title:'Joylashuv',message:'NurimAI joylashuvingizni aniqlasinmi?',detail:'Yo‘l vaqti, masofa va eng yaqin joylarni hisoblash uchun. Joylashuv faqat OpenStreetMap xaritasiga yuboriladi, AI’ga esa faqat qisqa manzil boradi (masalan, «Chilonzor, Toshkent»). Sozlamalarda o‘chirib qo‘yishingiz mumkin. Windows ham alohida ruxsat so‘rashi mumkin.'})).response;
+      if(answer!==0)return false;
+      store.value.location=true;try{store.save();}catch{}return true;
+    }finally{asking=null;}
+  })());
+}
+const gpsFix=()=>chat&&!chat.isDestroyed()?chat.webContents.executeJavaScript('new Promise(r=>{if(!navigator.geolocation)return r(null);navigator.geolocation.getCurrentPosition(p=>r({lat:p.coords.latitude,lon:p.coords.longitude,accuracy:p.coords.accuracy}),()=>r(null),{enableHighAccuracy:true,timeout:12000,maximumAge:120000});})',true):Promise.resolve(null);
+async function locateMe({signal}={}){
+  if(!store.value.location&&!await askLocation())throw new World.ToolError('Foydalanuvchi joylashuvini aniqlashga ruxsat bermadi. Undan qayerdan yo‘lga chiqishini (tuman, ko‘cha yoki mo‘ljal) so‘ra.');
+  if(qa)return {lat:41.2856,lon:69.2035,accuracy:30};
+  const point=await gpsFix().catch(()=>null);if(Number.isFinite(point?.lat)&&Number.isFinite(point?.lon))return point;
+  const hit=await fetch(Jobs.IPGEO,{signal:AbortSignal.any([signal||new AbortController().signal,AbortSignal.timeout(12000)]),headers:{'User-Agent':`NurimAI/${app.getVersion()} (desktop)`}}).then(r=>r.json()).catch(()=>null);
+  const lat=Number(hit?.latitude),lon=Number(hit?.longitude);
+  if(Number.isFinite(lat)&&Number.isFinite(lon))return {lat,lon,rough:true,city:String(hit.city||'')};
+  throw new World.ToolError('Joylashuvni aniqlab bo‘lmadi. Foydalanuvchidan qayerdan yo‘lga chiqishini so‘ra.');
+}
+const WORLD_QA=['<nurim-tool>{"tool":"route","to":"Chorsu bozori, Toshkent"}</nurim-tool>','Chorsu bozorigacha mashinada taxminan 11–14 daqiqa (6,3 km). Bu avtomatik UI sinovi uchun tayyor javob.'];
+async function worldWork(question,{voice=false,extra=[],signal,note=''}){
+  const facts=memory.forQuestion();let qaStep=0;
+  const onStep=text=>chat.webContents.send('files-step',text);
+  // QA: a typed road question takes the scripted tool step; a voice question is the usual "Kasr nima?" answer.
+  const askStep=({question:q,history:h,files:f,first})=>qa?Promise.resolve({text:voice?'Savolingiz: Kasr nima?\nBu avtomatik UI sinovi uchun tayyor javob. Jonli AI emas.':WORLD_QA[qaStep++]||'Tayyor.',incomplete:false,facts:[]})
+    :askAI({history:h,question:q,signal,sent:f,options:{search:false,...(first&&facts?{memory:facts}:{})},facts:first?facts:undefined,voice:first&&voice});
+  return remembered(await World.work({question,history,files:[...forRequest(files),...extra],askStep,run:async call=>{const result=await worldTools().run(call,signal);if(qa)qaTool=result.text;return result;},onStep,signal,voice,note}));
+}
 async function converse(question,{display=question,voice=false,extra=[],useFolders=false}){
   if(controller||generating)throw new UserError('Avvalgi javobni kuting.');
   activity();controller=new AbortController();const fresh=files.filter(f=>!sentIds.has(f.id));fresh.forEach(f=>sentIds.add(f.id));
@@ -198,9 +246,11 @@ async function converse(question,{display=question,voice=false,extra=[],useFolde
     catch(e){visible.push({role:'assistant',text:'Javob olinmadi. Savolni qayta yuborishingiz mumkin.',error:true});mood(e?.name==='AbortError'?'idle':'sad');remember();throw e;}finally{controller=null;lastActive=Date.now();}
   }
   try{
-    const reply=inFolders?await fileWork(question,controller.signal):await ask(practice.state.teacher?`${question}\n\n(${practiceModule.TEACHER})`:question,extra,controller.signal,voice,false,!voice&&!extra.length);
+    const taught=practice.state.teacher?`${question}\n\n(${practiceModule.TEACHER})`:question; // Ustoz rejimi: a hidden instruction for the AI only
+    const reply=inFolders?await fileWork(question,controller.signal):voice||World.needsTools(question)?await worldWork(taught,{voice,extra,signal:controller.signal,note:voice?'':Prompt.languageNote(question)}):await ask(taught,extra,controller.signal,voice,false,!voice&&!extra.length);
     let text=reply.text,transcript='';
-    if(voice){const lines=text.split('\n');const heard=HEARD.exec(lines[0]||'');if(heard){transcript=heard[1].trim().slice(0,600);text=lines.slice(1).join('\n').trim()||text;asked.text=`🎤 ${transcript}`;}}
+    // A voice answer starts with what was heard; after a map tool it is in the first step's text (reply.first).
+    if(voice){const heard=HEARD.exec(String(reply.first??text).split('\n')[0]||'');if(heard){transcript=heard[1].trim().slice(0,600);asked.text=`🎤 ${transcript}`;}const lines=text.split('\n');if(HEARD.test(lines[0]||''))text=lines.slice(1).join('\n').trim()||text;}
     history.push({role:'user',text:transcript||display},{role:'assistant',text});history=history.slice(-24);visible.push({role:'assistant',text});mood('happy');remember();
     return {...reply,text,transcript};
   }catch(e){visible.push({role:'assistant',text:'Javob olinmadi. Savolni qayta yuborishingiz mumkin.',error:true});mood(e?.name==='AbortError'?'idle':'sad');remember();throw e;}finally{controller=null;lastActive=Date.now();}
@@ -329,7 +379,7 @@ function registerIPC(){
   register('history-list',query=>({items:chats.search(query),current:chatId,enabled:store.value.saveHistory,available:chats.available,warning:chats.warning}));
   register('history-open',id=>{if(controller)throw new UserError('Avval javob tugashini kuting.');const saved=chats.get(id);if(!saved)throw new UserError('Suhbat topilmadi.');activity();chatId=saved.id;visible=saved.messages.map(m=>({...m}));history=pairs(saved.messages);files=[];sentIds.clear();return {history:visible,files:[]};});
   register('history-delete',id=>{chats.remove(id);return chats.search();});register('history-clear',()=>{chats.clear();return [];});
-  register('save-settings',value=>{parentLock().check();if(controller)throw new UserError('Javob tugashini kuting.');const old=store.value.keys;const result=store.update(value);for(const p of KEYS)if(old[p]!==store.value.keys[p])router.reset(p);chat.setAlwaysOnTop(store.value.topmost);pet.setAlwaysOnTop(store.value.topmost);updates.setEnabled(store.value.autoUpdate);return result;});
+  register('save-settings',value=>{parentLock().check();if(controller)throw new UserError('Javob tugashini kuting.');const old=store.value.keys;const result=store.update(value);for(const p of KEYS)if(old[p]!==store.value.keys[p])router.reset(p);if(!store.value.location)world?.forget();chat.setAlwaysOnTop(store.value.topmost);pet.setAlwaysOnTop(store.value.topmost);updates.setEnabled(store.value.autoUpdate);return result;});
   register('hide',()=>chat.hide());register('toggle',toggle,true);register('quit',()=>app.quit(),true);
   register('copy',text=>{if(typeof text==='string'&&text.length<=100000)clipboard.writeText(text);});
   // Ish topish: the list, its settings, statuses, map links, an AI-written offer and the Windows badge picture.
@@ -393,7 +443,7 @@ if(!app.requestSingleInstanceLock()){app.quit();}else{
     const quiet=()=>!controller&&!generating&&!(live&&!live.isDestroyed())&&!(chat&&!chat.isDestroyed()&&chat.isVisible()&&chat.isFocused())&&(powerMonitor.getSystemIdleTime()>=120||Date.now()-lastActive>30*60000);
     jobsTimer=setInterval(()=>{jobs.tick().catch(error=>console.log(`jobs: ${error?.message||error}`));if(!qa)updates.installWhenIdle(quiet);},60000);setTimeout(()=>jobs.tick().catch(()=>{}),20000);setTimeout(announceUpdate,8000);
     startTimer=setTimeout(()=>updates.check(),30000);interval=setInterval(()=>updates.check(),6*60*60*1000);sleepTimer=setInterval(drowse,15000);remindTimer=setInterval(remind,30000);setTimeout(remind,5000);
-    if(qa)globalThis.nurimQA={explain:explainSelection,sleep:()=>{sleeping=true;mood('sleep');},remind:()=>{practice.state.reminders.push({id:'qa',text:'Sinov eslatmasi',time:'00:00',repeat:'daily',date:'',last:''});practice.state.reminders.at(-1).time=new Date(Date.now()-60000).toTimeString().slice(0,5);remind();}}; // UI tests drive the shortcut and the sleep timer
+    if(qa)globalThis.nurimQA={tool:()=>qaTool,explain:explainSelection,sleep:()=>{sleeping=true;mood('sleep');},remind:()=>{practice.state.reminders.push({id:'qa',text:'Sinov eslatmasi',time:'00:00',repeat:'daily',date:'',last:''});practice.state.reminders.at(-1).time=new Date(Date.now()-60000).toTimeString().slice(0,5);remind();}}; // UI tests drive the shortcut and the sleep timer
   }).catch(error=>{if(qa)console.error(error.stack);else dialog.showErrorBox('NurimAI','Dastur ishga tushmadi. Dasturni qayta o‘rnating.');app.exit(1);});
   app.on('before-quit',()=>{exiting=true;controller?.abort();try{store?.save();}catch{}clearTimeout(startTimer);clearInterval(interval);clearInterval(sleepTimer);clearInterval(remindTimer);clearInterval(jobsTimer);globalShortcut.unregisterAll();tray?.destroy();});
   app.on('window-all-closed',()=>{if(exiting)app.quit();});

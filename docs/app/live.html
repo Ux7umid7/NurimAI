@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://telegram.org; style-src 'self'; img-src 'self' data:; media-src 'self' blob:; connect-src 'self' https://nurimai-api.ux7umidjon7.workers.dev wss://generativelanguage.googleapis.com; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://telegram.org; style-src 'self'; img-src 'self' data:; media-src 'self' blob:; connect-src 'self' https://nurimai-api.ux7umidjon7.workers.dev wss://generativelanguage.googleapis.com https://nominatim.openstreetmap.org https://routing.openstreetmap.de https://router.project-osrm.org https://maps.mail.ru https://overpass-api.de https://overpass.private.coffee https://api.open-meteo.com https://geocoding-api.open-meteo.com https://cbu.uz https://open.er-api.com https://get.geojs.io; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <title>NurimAI — jonli suhbat</title>
 <meta name="description" content="NurimAI bilan jonli ovozli suhbat: gapiring, u ovozda javob beradi.">
 <meta name="theme-color" content="#121317" media="(prefers-color-scheme: dark)">
@@ -37,9 +37,11 @@
     <button type="button" class="round open" id="browser" hidden>Brauzerda ochish</button>
   </div>
 
-  <p class="note">Ovozingiz suhbat davomida Google Gemini’ga yuboriladi va saqlanmaydi. Bir suhbat 15 daqiqagacha, kuniga bir necha marta. Quloqchin bilan yaxshiroq eshitiladi.</p>
+  <p class="note">Ovozingiz suhbat davomida Google Gemini’ga yuboriladi va saqlanmaydi. Yo‘l yoki yaqin joy so‘ralsa, joylashuvingiz faqat OpenStreetMap xaritasiga boradi. Bir suhbat 15 daqiqagacha, kuniga bir necha marta. Quloqchin bilan yaxshiroq eshitiladi.</p>
 </main>
 <script src="config.js"></script>
+<script src="lib/jobs.js"></script>
+<script src="lib/world.js"></script>
 <script src="live.js"></script>
 </body>
 </html>

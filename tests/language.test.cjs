@@ -15,6 +15,22 @@ test('the router adds the note after memory and help notes, and decides it from 
  await router.ask(settings,[],'Что такое дробь?',undefined,[],{memory:['8-sinf']});assert.ok(sent[0].endsWith('(Ответь на русском языке.)'));assert.match(sent[0],/8-sinf/);
  await router.ask(settings,[],'Kasr nima?');assert.equal(sent[1],'Kasr nima?');
 });
+test('only Uzbek, Russian and English: any other language gets an Uzbek answer, an Uzbek question quoting one stays Uzbek',()=>{
+ for(const q of ['Fotosentez nedir? Nasıl olur?','Was ist Photosynthese und warum ist sie wichtig?','Pourquoi le ciel est bleu?','¿Qué es la fotosíntesis?','Фотосинтез дегеніміз не? Түсіндіріп беріңіз','ما هو التمثيل الضوئي؟','光合作用是什么？'])
+  assert.equal(P.languageNote(q),'(Bu savol o‘zbek, rus yoki ingliz tilida emas: javobni o‘zbek tilida yoz.)',q);
+ for(const [q,note] of [['你好 nima degani?',''],['Фотосинтез нима? Тушунтириб беринг',''],['Почему небо голубое?','(Ответь на русском языке.)'],['What is the difference between a café and a restaurant?','(Answer in English.)'],['Salom!','']])assert.equal(P.languageNote(q),note,q);
+ assert.match(P.INSTRUCTION,/faqat uch tilda javob berasan: o‘zbek, rus va ingliz/);assert.match(P.INSTRUCTION,/Bitta javob ichida tilni almashtirma/);
+ // A voice question: what was heard first, then the answer in the language spoken (one text for the apps and the bot).
+ assert.match(P.VOICE_QUESTION,/«Savolingiz: …»/);assert.match(P.VOICE_QUESTION,/ruscha bo‘lsa — ruscha, inglizcha bo‘lsa — inglizcha; boshqa tilda bo‘lsa — o‘zbekcha/);
+ assert.equal(P.HEARD.exec('**Savolingiz:** «Chorsuga qancha vaqtda boraman?»')[1],'Chorsuga qancha vaqtda boraman?');
+});
+test('a time or date question gets NurimAI\'s clock as a file and never comes from the answer cache',async()=>{
+ const sent=[];const now=Date.parse('2026-12-05T06:41:00Z');const router=new Router({now:()=>now,answers:require('../src/router.cjs').memoryAnswers(),fetcher:async(_u,o)=>{sent.push(JSON.parse(o.body).contents.at(-1).parts.at(-1).text);return Response.json({candidates:[{content:{parts:[{text:'Shanba.'}]},finishReason:'STOP'}]});}});
+ const settings={...defaults(),keys:{Gemini:'g',Groq:'',OpenRouter:''},free:{Gemini:true}};
+ for(let i=0;i<2;i++)assert.equal((await router.ask(settings,[],'Bugun qaysi kun?',undefined,[],{cache:true,search:false})).cached,undefined);
+ assert.equal(sent.length,2);assert.match(sent[0],/Biriktirilgan fayl: Hozirgi vaqt \(NurimAI soati\)[\s\S]*Toshkent: 2026-yil 5-dekabr, shanba, soat 11:41/);
+ await router.ask(settings,[],'Kasr nima?',undefined,[],{search:false});assert.doesNotMatch(sent[2],/NurimAI soati/);
+});
 test('tiniq javob: one Uzbek apostrophe style, no "Albatta!" opener or "Yana savol bo‘lsa" closer; code, links and tool calls untouched',()=>{
  assert.equal(P.polish("Albatta! Fotosintez — o'simliklar oziqlanishi. Ma'lumot uchun: kislorod ajraladi.\n\nYana savollaringiz bo'lsa, bemalol so'rang!",'Fotosintez nima?'),'Fotosintez — o‘simliklar oziqlanishi. Ma’lumot uchun: kislorod ajraladi.');
  assert.equal(P.polish('Ajoyib savol! O`zbekistonda 12 ta viloyat bor.','Nechta viloyat?'),'O‘zbekistonda 12 ta viloyat bor.');

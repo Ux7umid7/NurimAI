@@ -32,6 +32,11 @@ test('phone app: photo, Word and text files become chips and go with the questio
  await page.locator('#pick-file').setInputFiles({name:'eski.doc',mimeType:'application/msword',buffer:Buffer.from('x')});await expect(page.locator('#notice')).toContainText('eski .doc');
  await page.screenshot({path:'test-results/mobile-files.png'});
 });
+test('phone app: a road question runs the map tool on the phone and answers from it',async()=>{
+ await page.locator('#new').click();await page.locator('#question').fill('Chorsu bozoriga qancha vaqtda boraman?');await page.locator('#send').click();
+ await expect(page.locator('.bubble.assistant').last()).toContainText('Chorsu bozorigacha mashinada taxminan 11–14 daqiqa');
+ const tool=await page.evaluate(()=>qaTool);expect(tool).toMatch(/^Yo‘l: siz turgan joy — Sinov mahallasi, Toshkent → «Chorsu bozori, Sinov ko‘chasi, Toshkent»\./);expect(tool).toMatch(/🚶 Piyoda/);
+});
 test('phone app: voice question, read-aloud and the Ustoz quiz',async()=>{
  await page.locator('#new').click();
  await page.evaluate(()=>askVoice(encodeWav(new Float32Array(16000).map((_,i)=>Math.sin(i/9)*0.2),16000),1.5));
@@ -55,7 +60,7 @@ test('phone app: settings, a hand-picked theme, and history survives a reload',a
  await page.waitForTimeout(400);await page.screenshot({path:'test-results/mobile-settings-dark.png'});await page.locator('#theme-choice label',{hasText:'Yorug‘'}).click();
  await page.locator('#save-history').uncheck();await page.locator('#save-history').check();await page.locator('#settings-dialog .icon-btn').click();
  await page.emulateMedia({colorScheme:'dark'});await page.reload();await page.locator('#question').waitFor();expect((await look()).theme).toBe('light'); // remembered, and set before the first paint
- await page.locator('#menu').click();await expect(page.locator('#history-list li')).toHaveCount(3);
+ await page.locator('#menu').click();await expect(page.locator('#history-list li')).toHaveCount(4); // the chats above, the road question's included
 });
 test('phone app: a presentation request makes a PowerPoint file to download, kept on the phone for later',async()=>{
  await page.locator('#drawer-new').click();await page.locator('.suggest button',{hasText:'Taqdimot'}).click();await expect(page.locator('#question')).toHaveValue('Taqdimot tayyorlab ber (PowerPoint): ');
