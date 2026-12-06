@@ -13,4 +13,9 @@ test('the phone app origins get CORS; other websites are still refused',async()=
  const health=await worker.fetch(new Request('https://test/health',{headers:{Origin:'https://localhost'}}),{});assert.equal(health.headers.get('Access-Control-Allow-Origin'),'https://localhost');assert.equal(health.headers.get('Vary'),'Origin');
  const unconfigured=await worker.fetch(new Request('https://test/chat',{method:'POST',headers:{'Content-Type':'application/json',Origin:'capacitor://localhost'},body:JSON.stringify(valid())}),{});assert.equal(unconfigured.status,503);assert.equal(unconfigured.headers.get('Access-Control-Allow-Origin'),'capacitor://localhost');
  for(const o of ['https://evil.example','https://ux7umid7.github.io.evil.example','http://localhost'])assert.equal((await worker.fetch(new Request('https://test/chat',{method:'OPTIONS',headers:{Origin:o}}),{})).status,403);
- assert.equal(allowedOrigin('https://preview.example',{WEB_ORIGINS:'https://preview.example'}),true);assert.equal(allowedOrigin('',{}),false);});
+ assert.equal(allowedOrigin('https://preview.example',{WEB_ORIGINS:'https://preview.example'}),true);assert.equal(allowedOrigin('',{}),false);
+ // The deployed vars (server/wrangler.jsonc) let the app on ai.ustozimnurim.uz in, and nothing that only looks like it.
+ const {vars}=JSON.parse(require('node:fs').readFileSync(require('node:path').join(__dirname,'..','server','wrangler.jsonc'),'utf8').replace(/^\s*\/\/.*$/gm,''));
+ assert.equal(allowedOrigin('https://ai.ustozimnurim.uz',vars),true);
+ for(const o of ['https://ai.ustozimnurim.uz.evil.example','http://ai.ustozimnurim.uz','https://ustozimnurim.uz'])assert.equal(allowedOrigin(o,vars),false);
+ assert.equal((await worker.fetch(new Request('https://test/chat',{method:'OPTIONS',headers:{Origin:'https://ai.ustozimnurim.uz'}}),vars)).status,204);});
