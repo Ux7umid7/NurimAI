@@ -21,5 +21,7 @@
   let store = null; try { store = root.localStorage; } catch {}
   const next = target(root.location, store || { getItem: () => null, setItem() {}, removeItem() {} });
   if (next) { root.location.replace(next); return; }
-  if (root.location.hostname === TEST_HOST) root.addEventListener('DOMContentLoaded', () => { if (!/^🧪/.test(root.document.title)) root.document.title = `🧪 TEST · ${root.document.title}`; });
+  // Only a tester sees the 🧪 TEST mark (not the desktop app's live window or Telegram's mini app).
+  let tester = false; try { tester = Boolean(store) && store.getItem(KEY) === '1'; } catch {}
+  if (root.location.hostname === TEST_HOST && tester) root.addEventListener('DOMContentLoaded', () => { if (!/^🧪/.test(root.document.title)) root.document.title = `🧪 TEST · ${root.document.title}`; });
 })(typeof window !== 'undefined' ? window : globalThis);
