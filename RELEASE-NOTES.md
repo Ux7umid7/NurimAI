@@ -1,6 +1,6 @@
 NurimAI 0.9.2
 
-Yuklab olish va o‘rnatish ko‘rsatmasi: https://ux7umid7.github.io/NurimAI/
+Yuklab olish va o‘rnatish ko‘rsatmasi: https://ai.ustozimnurim.uz/
 
 - 💼 «Ish topish» tuzatildi: xarita serverlari band bo‘lsa ham joylar endi topiladi — NurimAI bir nechta serverni navbat bilan so‘raydi (oldin «Kuting…» tugamay, 0 ta joy chiqardi).
 - 🏙 Joylashuv shart emas: «Butun O‘zbekiston» (har safar boshqa shahar yoki tuman) yoki «Butun dunyo»dan qidiring. Chet el uchun taklif matnini AI o‘sha shahar tilida yozadi.

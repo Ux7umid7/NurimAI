@@ -14,7 +14,7 @@ const RATES = Object.freeze({ name: 'Markaziy bank', url: 'https://cbu.uz/uz/ark
 // cbu.uz does not always answer requests from abroad (the gateway runs on Cloudflare), so a market rate stands in, said to be unofficial.
 const MARKET = Object.freeze({ name: 'ExchangeRate-API', url: 'https://open.er-api.com/v6/latest/USD', home: 'https://www.exchangerate-api.com' });
 const WEATHER = Object.freeze({ name: 'Open-Meteo', home: 'https://open-meteo.com/' });
-const AGENT = 'NurimAI/0.8 (+https://ux7umid7.github.io/NurimAI/)';
+const AGENT = 'NurimAI/0.8 (+https://ai.ustozimnurim.uz/)';
 const MINUTE = 60000;
 // The rate and weather lines are shared with the world tools and the live conversation (shared/world.js).
 const { rateLine, marketLine, weatherLine, forecastUrl } = require('./shared/world.js');

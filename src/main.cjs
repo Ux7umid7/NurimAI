@@ -204,7 +204,7 @@ async function fileWork(question,signal){
 // location in the chat window after NurimAI's own yes (Settings keeps it); without a fix, the rough city of the internet
 // address. The AI gets a short address, never the coordinates. Voice questions get the tools too (the question is heard first).
 let world,asking=null,qaTool=''; // qaTool: the last tool result in a QA run, for the UI tests
-const worldTools=()=>world||(world=new World.Tools({agent:`NurimAI/${app.getVersion()} (desktop; https://ux7umid7.github.io/NurimAI/)`,locate:locateMe,...(qa?{fetcher:qaWorldFetch,gap:0}:{})}));
+const worldTools=()=>world||(world=new World.Tools({agent:`NurimAI/${app.getVersion()} (desktop; https://ai.ustozimnurim.uz/)`,locate:locateMe,...(qa?{fetcher:qaWorldFetch,gap:0}:{})}));
 function askLocation(parent=chat){
   return asking||(asking=(async()=>{
     try{

@@ -4,7 +4,7 @@ import mathModule from '../src/shared/math-text.js';
 const { plainMath } = mathModule;
 import promptModule from '../src/shared/prompt.js'; // the voice question is the apps' own (Uzbek first, answers in uz/ru/en only)
 
-export const SITE = 'https://ux7umid7.github.io/NurimAI/';
+export const SITE = 'https://ai.ustozimnurim.uz/'; // the real site; ux7umid7.github.io/NurimAI is only for testing (docs/app/lib/gate.js)
 export const { VOICE_QUESTION } = promptModule;
 const { HEARD } = promptModule;
 export const TEXTS = Object.freeze({
@@ -130,7 +130,7 @@ export function splitAnswer(text, max = 3500) {
 export const KEYBOARD = { inline_keyboard: [[{ text: '🆕 Yangi suhbat', callback_data: 'new' }, { text: '📱 NurimAI ilovasi', url: SITE }]] };
 export const GROUP_LINK = 'https://t.me/NurimAI_bot?startgroup=quiz';
 // The live conversation opens as a Telegram Mini App (docs/app/live.html); web_app buttons work in private chats only.
-export const LIVE_PAGE = `${SITE}app/live.html`;
+export const LIVE_PAGE = 'https://ux7umid7.github.io/NurimAI/app/live.html'; // the mini app stays on GitHub Pages: it is always the latest live.js
 export const LIVE_KEYBOARD = { inline_keyboard: [[{ text: '🎙 Jonli suhbatni boshlash', web_app: { url: LIVE_PAGE } }]] };
 export const HELP_KEYBOARD = { inline_keyboard: [...LIVE_KEYBOARD.inline_keyboard, [{ text: '👥 Guruhga qo‘shish', url: GROUP_LINK }], ...KEYBOARD.inline_keyboard] };
 // Answers built from the internet end with their sources as links; when the question had a topic, a button opens it on Google too.

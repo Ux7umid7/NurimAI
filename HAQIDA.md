@@ -3,7 +3,7 @@
 <h1 align="center">NurimAI — loyiha haqida</h1>
 
 <p align="center">Windows, Mac, Android va iPhone uchun bepul, o‘zbek tilidagi kichik AI yordamchi.<br>
-<a href="https://ux7umid7.github.io/NurimAI/">Yuklab olish sahifasi</a> · <a href="https://github.com/Ux7umid7/NurimAI/releases/latest">So‘nggi reliz</a> · Joriy versiya: <b>0.8.2</b></p>
+<a href="https://ai.ustozimnurim.uz/">Yuklab olish sahifasi</a> · <a href="https://github.com/Ux7umid7/NurimAI/releases/latest">So‘nggi reliz</a> · Joriy versiya: <b>0.8.2</b></p>
 
 ---
 
@@ -149,7 +149,7 @@ NurimAI-Desktop/
 |---|---|---|---|
 | Windows 10/11, 64-bit | `NurimAI-Windows-Setup.exe` (NSIS) | Bir bosishda, administrator huquqisiz | Avtomatik |
 | Android 7+ | `NurimAI-Android.apk` (Capacitor) | APK’ni ochib “noma’lum manbaga ruxsat” | Qo‘lda (yangi APK) |
-| iPhone va boshqa telefonlar | Veb-ilova: https://ux7umid7.github.io/NurimAI/app/ | Safari → Ulashish → Bosh ekranga qo‘shish | Avtomatik (sahifa yangilanadi) |
+| iPhone va boshqa telefonlar | Veb-ilova: https://ai.ustozimnurim.uz/app/ | Safari → Ulashish → Bosh ekranga qo‘shish | Avtomatik (sahifa yangilanadi) |
 | macOS, Apple Silicon va Intel | `NurimAI-Mac.dmg` (universal) | Applications’ga sudrab tashlash | Qo‘lda (Apple Developer ID imzosi yo‘q) |
 
 ### Backend: Cloudflare Workers
@@ -218,7 +218,7 @@ Limitlar `server/wrangler.jsonc` dagi `DAILY_TOTAL`, `DAILY_DEVICE`, `DAILY_IP` 
 | Xizmat | Vazifasi |
 |---|---|
 | GitHub Releases | O‘rnatuvchilar va avtoyangilanish fayllari (`latest.yml`, `latest-mac.yml`). Doimiy nomli `NurimAI-Windows-Setup.exe` va `NurimAI-Mac.dmg` har doim eng yangi versiya |
-| GitHub Pages | [Yuklab olish sahifasi](https://ux7umid7.github.io/NurimAI/) — `main` branchdagi `docs/` papkadan |
+| Sayt | [ai.ustozimnurim.uz](https://ai.ustozimnurim.uz/) — Vercel, `docs/` papkadan. GitHub Pages (ux7umid7.github.io/NurimAI) faqat test uchun: oddiy tashrif buyuruvchi ai.ustozimnurim.uz ga o‘tadi, `?test` bilan ochilsa shu brauzerda qoladi; kompyuterdagi jonli suhbat oynasi va Telegram mini ilovasi shu yerda ishlaydi (`docs/app/lib/gate.js`) |
 | GitHub Actions | Har push’da test va build, `vX.Y.Z` teg bo‘yicha reliz |
 
 ---
