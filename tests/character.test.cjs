@@ -1,9 +1,15 @@
 const test=require('node:test');const assert=require('node:assert/strict');const fs=require('node:fs');const path=require('node:path');const vm=require('node:vm');
-// The hero picker: Pufak (default) or Nur; each mood picture comes from the hero's own folder, or its main picture when it has none.
+// The hero picker: Lumi (default) or Nurlee; each mood picture comes from the hero's own folder, or its main picture when it has none.
+// The corner hero's look: 2D pictures (default) or 3D clips.
 function load(stored){const store=new Map(stored?[['nurim.character',stored]]:[]);const ctx={localStorage:{getItem:k=>store.has(k)?store.get(k):null,setItem:(k,v)=>store.set(k,String(v))}};ctx.window=ctx;vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../src/shared/character.js'),'utf8'),ctx);return {C:ctx.NurimCharacter,store};}
-test('Pufak is the default; a picked hero is kept; unknown names are ignored',()=>{
+test('Lumi is the default; a picked hero is kept; unknown names are ignored',()=>{
  const {C,store}=load();assert.equal(C.get(),'pufak');assert.equal(C.set('ustoz'),'ustoz');assert.equal(store.get('nurim.character'),'ustoz');assert.equal(C.get(),'ustoz');
- assert.equal(C.set('dragon'),'ustoz');assert.equal(load('dragon').C.get(),'pufak');assert.deepEqual([C.info().name,C.info('pufak').name],['Nur','Pufak']);
+ assert.equal(C.set('dragon'),'ustoz');assert.equal(load('dragon').C.get(),'pufak');assert.deepEqual([C.info().name,C.info('pufak').name],['Nurlee','Lumi']);
+});
+test('the corner hero is 2D by default; 3D plays the clips of the picked hero; unknown looks are ignored',()=>{
+ const {C,store}=load();assert.equal(C.look(),'2d');assert.equal(C.clips(),'');assert.equal(C.clips('ustoz'),'');
+ assert.equal(C.setLook('3d'),'3d');assert.equal(store.get('nurim.look'),'3d');assert.equal(C.clips(),'nur');assert.equal(C.clips('ustoz'),'ustoz3d');
+ assert.equal(C.setLook('4d'),'3d');store.set('nurim.look','vr');assert.equal(C.look(),'2d');assert.equal(C.get(),'pufak'); // the look never changes the hero
 });
 test('pictures come from the hero\'s folder, and a mood it has no picture for shows its main one',()=>{
  const {C}=load('ustoz');

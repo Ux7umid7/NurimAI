@@ -6,3 +6,10 @@ button:active{cursor:grabbing}
 video{visibility:hidden}video.on{visibility:visible}
 .label{position:absolute;left:50%;bottom:4px;transform:translateX(-50%);background:#45563a;color:#fff;border-radius:10px;font:10px "Segoe UI",sans-serif;padding:4px 11px;pointer-events:none;opacity:0;transition:opacity .2s}
 button:hover .label,button:focus-visible .label{opacity:1}
+/* 2D: the brand picture breathes gently and hops when the mood changes; it dims a little while asleep. */
+.flat #still{transform-origin:50% 92%;animation:bob 3.6s ease-in-out infinite}
+.flat #still.hop{animation:hop .55s cubic-bezier(.3,1.6,.5,1),bob 3.6s ease-in-out .55s infinite}
+.flat.asleep #still{filter:saturate(.75) brightness(.85);animation-duration:6s}
+@keyframes bob{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-3px) scale(1.012,.992)}}
+@keyframes hop{0%{transform:translateY(0) scale(1)}35%{transform:translateY(-10px) scale(.97,1.04)}70%{transform:translateY(0) scale(1.03,.97)}100%{transform:translateY(0) scale(1)}}
+@media (prefers-reduced-motion:reduce){.flat #still,.flat #still.hop{animation:none}}

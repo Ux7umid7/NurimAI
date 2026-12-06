@@ -4,7 +4,7 @@
 const CONFIG = window.NURIM_CONFIG || {};
 const QA = new URLSearchParams(location.search).has('qa'); // avtomatik sinovlar: jonli AI o'rniga tayyor javob
 const $ = id => document.getElementById(id);
-NurimCharacter.apply(); // Sozlamalarda tanlangan qahramon (Pufak yoki Nur) rasmlari: lib/character.js
+NurimCharacter.apply(); // Sozlamalarda tanlangan qahramon (Lumi yoki Nurlee) rasmlari: lib/character.js
 const Cap = window.capacitorExports?.Capacitor;
 const NATIVE = Boolean(Cap?.isNativePlatform?.());
 const IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
@@ -361,10 +361,10 @@ async function addFiles(list) {
   renderFiles(); notice(errors.join('\n')); if (added) mood('catch'); else if (errors.length) mood('sad');
 }
 
-// --- Qahramon: 2D Pufak (Ustozim Nurim brendi). Bo'sh ekranda katta, suhbatda pastdagi kichik "dock"da; har holatga o'z rasmi. ---
+// --- Qahramon: 2D Lumi yoki Nurlee (Ustozim Nurim brendi). Bo'sh ekranda katta, suhbatda pastdagi kichik "dock"da; har holatga o'z rasmi. ---
 const ONCE = new Set(['happy', 'wave', 'sad', 'catch']);
 const DOCK_TEXT = { think: 'O‘ylayapman…', talk: 'Gapiryapman…', listen: 'Tinglayapman…', happy: 'Tayyor!', sad: 'Afsus…', catch: 'Oldim!', wave: 'Salom!' };
-const ART = { idle: 'hero', listen: 'hero', wave: 'hero', think: 'think', talk: 'talk', happy: 'happy', sad: 'sad', catch: 'catch', sleep: 'sleep' }; // asosiy rasmda Pufak qo'l silkitadi; rasmi yo'q holatda qahramonning asosiy rasmi (lib/character.js)
+const ART = { idle: 'hero', listen: 'hero', wave: 'hero', think: 'think', talk: 'talk', happy: 'happy', sad: 'sad', catch: 'catch', sleep: 'sleep' }; // asosiy rasmda Lumi qo'l silkitadi; rasmi yo'q holatda qahramonning asosiy rasmi (lib/character.js)
 let moodBase = 'idle', moodTicket = 0;
 function show(img, name, onDone) {
   const ticket = ++moodTicket; img.src = NurimCharacter.src(ART[name] || 'hero'); img.dataset.mood = name;

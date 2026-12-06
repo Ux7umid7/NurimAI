@@ -156,6 +156,7 @@ dialog::backdrop{background:rgba(8,9,11,.6)}
 .check input::after{content:'';position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:var(--faint);transition:transform .15s,background .15s}
 .check input:checked{background:var(--gold);border-color:var(--gold)}.check input:checked::after{transform:translateX(18px);background:#121317}
 .theme-row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:4px 0 6px;font-size:13px}
+.look-row span small{display:block;margin-top:2px;font-size:11px;color:var(--faint)}
 .char-row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:6px 0 8px;font-size:13px}
 .chars{display:flex;gap:8px}
 .char{position:relative;display:grid;grid-template-columns:40px auto;grid-template-rows:auto auto;column-gap:9px;align-items:center;padding:6px 14px 6px 6px;border-radius:16px;background:var(--soft);border:1.5px solid var(--line);cursor:pointer;transition:border-color .15s,background .15s}

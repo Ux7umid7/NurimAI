@@ -40,15 +40,20 @@ test('answers are formatted safely: lists, bold and code stay inert DOM',async()
  const rule=await page.evaluate(()=>{const was=$('welcome').hidden,el=bubble('assistant','Bir\n\n---\n\nIkki\n* * *\n```\n---\n```'),body=el.querySelector('.rich'),hr=body.querySelectorAll(':scope>hr');const out={hr:hr.length,text:[...body.querySelectorAll(':scope>p')].map(p=>p.textContent),code:body.querySelector('pre code').textContent,full:Math.round(hr[0].getBoundingClientRect().width)===Math.round(body.getBoundingClientRect().width),spoken:speechText('Bir\n---\nIkki')};el.remove();$('welcome').hidden=was;return out;});
  expect(rule).toEqual({hr:2,text:['Bir','Ikki'],code:'---',full:true,spoken:'Bir\nIkki'}); // --- and * * * draw a full-width line, stay text in code, and are not read aloud
 });
-test('3D Nur hops when an answer arrives, then plays idle once',async()=>{
+test('the corner hero is 2D by default (a picture per mood); 3D in Settings plays its clips: it hops when an answer arrives, then idle once',async()=>{
  const pet=app.windows().find(w=>w.url().endsWith('/pet.html'));
- await expect(pet.locator('#idle.on')).toBeVisible({timeout:15000});await expect(pet.locator('#still')).toBeHidden();
+ await expect(pet.locator('#still')).toHaveAttribute('src','../assets/pufak/pufak.webp',{timeout:15000});await expect(pet.locator('video')).toHaveCount(0);await expect(pet.locator('body')).toHaveClass(/flat/);
+ await page.evaluate(()=>window.nurim.petMood('talk'));await expect(pet.locator('#still')).toHaveAttribute('src','../assets/pufak/talk.webp');await expect(pet.locator('#still')).toHaveClass(/hop/);
+ await page.evaluate(()=>window.nurim.petMood('idle'));await expect(pet.locator('#still')).toHaveAttribute('src','../assets/pufak/pufak.webp');await pet.screenshot({path:'test-results/desktop-pet-2d.png'});
+ await page.locator('#settings').click();await expect(page.locator('#look-choice input[value="2d"]')).toBeChecked();
+ await page.locator('#look-choice label:has(input[value="3d"])').click();await expect(page.locator('#notice')).toContainText('endi 3D');await page.locator('#close-settings').click();
+ await expect(pet.locator('#idle.on')).toBeVisible({timeout:15000});await expect(pet.locator('#still')).toBeHidden(); // the pet reloaded with the 3D clips
  await page.locator('#new').click();await page.locator('#question').fill('Salom');await page.locator('#send').click();
  await expect(pet.locator('#happy.on')).toBeVisible({timeout:5000});await expect(pet.locator('#idle.on')).toBeVisible({timeout:6000});
  const before=await pet.evaluate(()=>document.getElementById('idle').currentTime);await pet.waitForTimeout(500);expect(await pet.evaluate(()=>document.getElementById('idle').currentTime)).toBeGreaterThan(before); // idle replays once after the hop
  await expect(page.locator('#hero-nur')).toHaveAttribute('src',/pufak\/pufak\.webp/); // the chat window shows the 2D brand Pufak
 });
-test('Nur catches files, is sad on errors, sleeps and waves when woken',async()=>{
+test('3D Lumi catches files, is sad on errors, sleeps and waves when woken',async()=>{
  const pet=app.windows().find(w=>w.url().endsWith('/pet.html'));await page.locator('#new').click();
  await page.evaluate(()=>{const dt=new DataTransfer();dt.items.add(new File(['Matn'],'eslatma.txt',{type:'text/plain'}));document.dispatchEvent(new DragEvent('drop',{dataTransfer:dt,bubbles:true,cancelable:true}));});
  await expect(pet.locator('#catch.on')).toBeVisible({timeout:5000});await page.locator('#attachments .file-chip button').click();
@@ -165,7 +170,7 @@ test('the live conversation button asks the app to open its window',async()=>{
 test('the hero can be switched to Nur and back: chat avatar, home picture and the pet 3D clips follow',async()=>{
  await page.locator('#new').click();await expect(page.locator('#hero-nur')).toHaveAttribute('src','../assets/pufak/pufak.webp');
  await page.locator('#settings').click();await expect(page.locator('#character-choice input[value=pufak]')).toBeChecked();
- await page.locator('#character-choice label:has(input[value=ustoz])').click();await expect(page.locator('#notice')).toContainText('Nur endi siz bilan');
+ await page.locator('#character-choice label:has(input[value=ustoz])').click();await expect(page.locator('#notice')).toContainText('Nurlee endi siz bilan');
  await expect(page.locator('#hero-nur')).toHaveAttribute('src','../assets/ustoz/ustoz.webp');await expect(page.locator('#waiting img')).toHaveAttribute('src','../assets/ustoz/ustoz.webp');
  expect(await page.evaluate(()=>getComputedStyle(document.documentElement).getPropertyValue('--char-avatar'))).toContain('ustoz/avatar.webp');
  await page.locator('#character-choice').scrollIntoViewIfNeeded();await page.screenshot({path:'test-results/desktop-hero-picker.png'});await page.locator('#close-settings').click();

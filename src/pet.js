@@ -22,17 +22,18 @@ for(const name of ONCE)clips[name].onended=()=>show(base);
 const pause={idle:[6000,8000],sleep:[3000,6000]};
 for(const name of ['idle','sleep'])clips[name].onended=()=>{clearTimeout(rest);rest=setTimeout(()=>{if(base===name&&shown===name)show(name);},pause[name][0]+Math.random()*pause[name][1]);};
 document.getElementById('pet').onpointerenter=()=>{if(base==='sleep'){window.nurim.petActive();return;}if(base==='idle'&&shown==='idle'&&clips.idle.paused)show('idle');}; // hovering wakes a sleeping Nur
-// The hero picked in Settings (shared/character.js; the chat window shares this localStorage) plays its own 3D clips
-// (assets/<clips>/<mood>.webm and still.png: Pufak's in assets/nur, Nur's in assets/ustoz3d); a hero without clips
-// shows its pictures, one per mood where it has one.
-// Picking another hero reloads the pet (main.cjs).
-const hero=NurimCharacter.info();
+// The hero picked in Settings (shared/character.js; the chat window shares this localStorage). In 3D it plays its own clips
+// (assets/<clips>/<mood>.webm and still.png: Lumi's in assets/nur, Nurlee's in assets/ustoz3d); in 2D (the default) it shows
+// its brand pictures, one per mood where it has one, with a gentle bob and a hop when the mood changes.
+// Picking another hero or look reloads the pet (main.cjs).
+const hero=NurimCharacter.info(),clipDir=NurimCharacter.clips();
 document.getElementById('pet').setAttribute('aria-label',`${hero.name} — NurimAI suhbatini ochish`);
-if(hero.clips){still.src=`../assets/${hero.clips}/still.png`;for(const [name,video] of Object.entries(clips))video.src=`../assets/${hero.clips}/${name}.webm`;}
-if(!hero.clips){
+if(clipDir){still.src=`../assets/${clipDir}/still.png`;for(const [name,video] of Object.entries(clips))video.src=`../assets/${clipDir}/${name}.webm`;}
+if(!clipDir){
+  document.body.classList.add('flat');
   for(const video of Object.values(clips)){video.removeAttribute('src');video.remove();}
   const ART={idle:'hero',listen:'hero',wave:'wave',think:'think',talk:'talk',happy:'happy',sad:'sad',catch:'catch',sleep:'sleep'};
-  let back=null;const picture=mood=>{still.src=NurimCharacter.src(ART[mood]||'hero','../assets/');};
+  let back=null;const picture=mood=>{const next=NurimCharacter.src(ART[mood]||'hero','../assets/');still.dataset.mood=mood;document.body.classList.toggle('asleep',mood==='sleep');if(still.getAttribute('src')===next&&mood==='idle')return;still.src=next;still.classList.remove('hop');void still.offsetWidth;if(mood!=='idle')still.classList.add('hop');};
   picture('idle');
   window.nurim.onMood(mood=>{clearTimeout(back);picture(mood);if(ONCE.has(mood))back=setTimeout(()=>picture(base==='sleep'?'sleep':'idle'),1600);else base=mood;});
 }else if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
