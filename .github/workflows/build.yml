@@ -25,8 +25,9 @@ jobs:
       - run: npx install-electron --no
       - run: npm test
       - run: npm run test:ui
+      # The apps always update from the public repo, also when this builds in a copy of it (the private org repo).
       - name: Configure public endpoints
-        run: node scripts/configure-release.cjs
+        run: node scripts/configure-release.cjs Ux7umid7/NurimAI
         env:
           NURIMAI_GATEWAY_URL: ${{ vars.NURIMAI_GATEWAY_URL }}
       - name: Windows package
