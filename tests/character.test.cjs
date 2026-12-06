@@ -13,13 +13,15 @@ test('the corner hero is 2D by default; 3D plays the clips of the picked hero; u
 });
 test('pictures come from the hero\'s folder, and a mood it has no picture for shows its main one',()=>{
  const {C}=load('ustoz');
- assert.equal(C.src('avatar','../assets/'),'../assets/ustoz/avatar.webp');assert.equal(C.src('think'),'ustoz/ustoz.webp');assert.equal(C.src('hero'),'ustoz/ustoz.webp');
+ assert.equal(C.src('avatar','../assets/'),'../assets/ustoz/avatar.webp');assert.equal(C.src('think'),'ustoz/think.webp');assert.equal(C.src('hero'),'ustoz/ustoz.webp');assert.equal(C.src('nonsense'),'ustoz/ustoz.webp');
  assert.equal(C.src('think','','pufak'),'pufak/think.webp');assert.equal(C.src('hero','','pufak'),'pufak/pufak.webp');assert.equal(C.src('nonsense','','pufak'),'pufak/pufak.webp');
 });
+test('Nurlee has a sticker for every mood Lumi has',()=>{const {C}=load();assert.deepEqual([...C.info('ustoz').moods],[...C.info('pufak').moods]);});
 test('every picture a hero lists exists in the desktop assets and in the phone app, and the phone caches them',()=>{
  const {C}=load();const root=path.join(__dirname,'..');const sw=fs.readFileSync(path.join(root,'docs/app/sw.js'),'utf8');
  for(const h of Object.values(C.LIST))for(const m of [...h.moods,'hero']){const rel=C.src(m,'',h.id);assert.ok(fs.existsSync(path.join(root,'assets',rel)),rel);assert.ok(fs.existsSync(path.join(root,'docs/app',rel)),rel);}
  for(const f of ['lib/character.js','ustoz/ustoz.webp','ustoz/avatar.webp'])assert.ok(sw.includes(`'${f}'`),f);
+ for(const m of ['think','happy','wave','talk','sad'])for(const h of ['pufak','ustoz'])assert.ok(sw.includes(`'${h}/${m}.webp'`),`${h}/${m}`); // the moods the phone shows first work offline for both heroes
  for(const h of Object.values(C.LIST))for(const f of ['still.png',...['idle','think','happy','wave','sleep','sad','catch','talk','listen'].map(m=>`${m}.webm`)])assert.ok(fs.existsSync(path.join(root,'assets',h.clips,f)),`${h.clips}/${f}`); // the pet's 3D clips
 });
 test('every hero\'s pictures and clips are packed into the desktop app',()=>{

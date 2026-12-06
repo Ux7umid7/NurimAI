@@ -171,7 +171,7 @@ test('the hero can be switched to Nur and back: chat avatar, home picture and th
  await page.locator('#new').click();await expect(page.locator('#hero-nur')).toHaveAttribute('src','../assets/pufak/pufak.webp');
  await page.locator('#settings').click();await expect(page.locator('#character-choice input[value=pufak]')).toBeChecked();
  await page.locator('#character-choice label:has(input[value=ustoz])').click();await expect(page.locator('#notice')).toContainText('Nurlee endi siz bilan');
- await expect(page.locator('#hero-nur')).toHaveAttribute('src','../assets/ustoz/ustoz.webp');await expect(page.locator('#waiting img')).toHaveAttribute('src','../assets/ustoz/ustoz.webp');
+ await expect(page.locator('#hero-nur')).toHaveAttribute('src','../assets/ustoz/ustoz.webp');await expect(page.locator('#waiting img')).toHaveAttribute('src','../assets/ustoz/think.webp'); // Nurlee's own sticker for the mood
  expect(await page.evaluate(()=>getComputedStyle(document.documentElement).getPropertyValue('--char-avatar'))).toContain('ustoz/avatar.webp');
  await page.locator('#character-choice').scrollIntoViewIfNeeded();await page.screenshot({path:'test-results/desktop-hero-picker.png'});await page.locator('#close-settings').click();
  await page.screenshot({path:'test-results/desktop-hero-nur.png'});

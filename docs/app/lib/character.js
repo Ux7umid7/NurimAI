@@ -11,7 +11,7 @@
     pufak: Object.freeze({ id: 'pufak', name: 'Lumi', role: 'shogirt', art: 'pufak', hero: 'pufak', clips: 'nur',
       moods: Object.freeze(['avatar', 'catch', 'happy', 'idea', 'sad', 'sleep', 'talk', 'think', 'wave', 'wink']) }),
     ustoz: Object.freeze({ id: 'ustoz', name: 'Nurlee', role: 'ustoz', art: 'ustoz', hero: 'ustoz', clips: 'ustoz3d',
-      moods: Object.freeze(['avatar']) })
+      moods: Object.freeze(['avatar', 'catch', 'happy', 'idea', 'sad', 'sleep', 'talk', 'think', 'wave', 'wink']) })
   });
   function get() { try { const id = root.localStorage.getItem(KEY); return Object.hasOwn(LIST, id) ? id : 'pufak'; } catch { return 'pufak'; } }
   function info(id = get()) { return LIST[id] || LIST.pufak; }

@@ -1,15 +1,23 @@
-NurimAI 0.9.2
+NurimAI 0.9.3
 
 Yuklab olish va o‘rnatish ko‘rsatmasi: https://ai.ustozimnurim.uz/
+
+- 🗺 Yo‘l va joylar: «Chilonzordan Yunusobodgacha qancha yo‘l?», «Eng yaqin dorixona qayerda?» deb so‘rang — NurimAI masofa va vaqtni (mashinada odatdagi tirbandlik bilan, piyoda, velosipedda), eng yaqin dorixona, metro, bankomatni ish vaqti bilan aytadi. Ob-havo va valyuta kursini ham biladi (xarita: OpenStreetMap).
+- 📍 Joylashuvingiz faqat ruxsatingiz bilan ishlatiladi: bir marta so‘raladi, rad etsangiz qayta so‘ralmaydi.
+- 🇺🇿 Avval o‘zbekcha: ruscha savolga — ruscha, inglizcha savolga — inglizcha, boshqa tillardagi savolga — o‘zbekcha javob. Javob o‘rtasida til almashmaydi.
+- 🕒 Soat va sana haqidagi savolga har doim hozirgi vaqt bilan javob beradi.
+- 🎤 Ovozli savol tozaroq yoziladi: shovqin va jimlik olib tashlanadi, ovoz balandligi tekislanadi. Jonli suhbat o‘zbekcha salom bilan boshlanadi va yo‘l, joy, ob-havoni ham ayta oladi.
+- 🧸 Qahramonlar endi Lumi (shogirt) va Nurlee (ustoz). Nurlee’ning ham Lumi’nikiday kayfiyat stikerlari bor: xursand bo‘ladi, o‘ylaydi, gapiradi, uxlaydi, salom beradi, ko‘z qisadi.
+- 🖥 Ekran chetidagi qahramon endi 2D rasmlarda; 3D’ni Sozlamalar → Ko‘rinish bo‘limida yoqasiz.
+- 🌐 Yangi sayt: ai.ustozimnurim.uz
+
+0.9.2 va undan oldingi yangiliklar:
 
 - 💼 «Ish topish» tuzatildi: xarita serverlari band bo‘lsa ham joylar endi topiladi — NurimAI bir nechta serverni navbat bilan so‘raydi (oldin «Kuting…» tugamay, 0 ta joy chiqardi).
 - 🏙 Joylashuv shart emas: «Butun O‘zbekiston» (har safar boshqa shahar yoki tuman) yoki «Butun dunyo»dan qidiring. Chet el uchun taklif matnini AI o‘sha shahar tilida yozadi.
 - 📍 Kompyuterda ham «Joylashuvimni aniqlash»: avval ruxsat so‘raydi, keyin joylashuvingizni o‘zi topadi.
 - 🔔 «Ish imkoniyatlarini ko‘rsatish» yoqilganda birinchi taklif darhol chiqadi, keyingilari kun davomida turli vaqtda keladi.
 - 🖼 Vazifalar panelida Electron belgisi o‘rniga NurimAI logosi turadi.
-
-0.9.1 va undan oldingi yangiliklar:
-
 - 🛠 Tuzatildi: Sozlamalar va boshqa oynalardagi ✕ tugmasi endi istalgan joyidan bosilganda ishlaydi (oldin faqat pastki chetidan bosilardi). Sozlamalar tashqarisiga bosish yoki Esc ham yopadi.
 - 🧸 Qahramon tanlash hamma ekranda to‘g‘ri ko‘rinadi: tor oynada Pufak va Nur yonma-yon turadi.
 - 🎙 Jonli suhbatda mikrofon o‘chirilganda «Mikrofon o‘chiq» yozuvi endi o‘z-o‘zidan yo‘qolib qolmaydi.
