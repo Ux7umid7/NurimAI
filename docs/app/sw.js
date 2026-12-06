@@ -12,6 +12,8 @@ self.addEventListener('fetch', event => {
   const url = new URL(event.request.url);
   if (event.request.method !== 'GET' || url.origin !== location.origin) return;
   const page = event.request.mode === 'navigate';
+  // lib/gate.js decides where a visitor of the test site goes (ai.ustozimnurim.uz): always the newest, the cache only offline.
+  if (!page && url.pathname.endsWith('/lib/gate.js')) { event.respondWith(fetch(event.request.url, { cache: 'no-cache' }).then(r => { if (r.ok) { const copy = r.clone(); caches.open(CACHE).then(c => c.put(event.request, copy)); } return r; }).catch(() => caches.match(event.request))); return; }
   event.respondWith(page
     ? fetch(event.request).then(r => { const copy = r.clone(); caches.open(CACHE).then(c => c.put('index.html', copy)); return r; }).catch(() => caches.match('index.html')) // sahifa: avval internet (yangilanish tez yetib keladi)
     : caches.match(event.request).then(hit => hit || fetch(event.request).then(r => { if (r.ok && !r.headers.get('content-range')) { const copy = r.clone(); caches.open(CACHE).then(c => c.put(event.request, copy)); } return r; })));

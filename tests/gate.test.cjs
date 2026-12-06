@@ -25,5 +25,5 @@ test('every page loads the gate first, and the phone app caches it',()=>{
  for(const [page,src] of [['docs/index.html','app/lib/gate.js'],['docs/app/index.html','lib/gate.js'],['docs/app/live.html','lib/gate.js']]){
   const html=fs.readFileSync(path.join(root,page),'utf8');const first=html.indexOf('<script');assert.equal(html.indexOf(`<script src="${src}"></script>`),first,page);
  }
- assert.ok(fs.readFileSync(path.join(root,'docs/app/sw.js'),'utf8').includes("'lib/gate.js'"));
+ const sw=fs.readFileSync(path.join(root,'docs/app/sw.js'),'utf8');assert.ok(sw.includes("'lib/gate.js'"));assert.ok(sw.includes("url.pathname.endsWith('/lib/gate.js')) { event.respondWith(fetch(event.request.url, { cache: 'no-cache' })")); // network first: a change reaches an installed app at once
 });
